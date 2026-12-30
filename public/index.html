@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer">
+<script>
+let scanned=location.hash.startsWith('#k=')?location.hash.slice(3):'';
+if(scanned)history.replaceState(null,'',location.pathname+location.search);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 10 I • The Farewell Scrapbook</title>
+<style>
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(0.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(1.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(2.ttf) format('truetype');
+}
+
+*{box-sizing:border-box}
+:root{--blue:#1b3661;--red:#c44335;--cream:#fffaf0;--shade:2px 5px 12px #54351620,0 1px 2px #54351622;--hand:700 28px/1.1 Caveat,cursive}
+body{margin:0;color:var(--blue);font:17px/1.55 "DM Sans",sans-serif;background:linear-gradient(90deg,transparent 5%,#e86e604d 5%,#e86e604d calc(5% + 1px),transparent calc(5% + 1px)),repeating-linear-gradient(#fffbef 0 31px,#d9e1de 31px 32px)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.065;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.95' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a{cursor:pointer;color:inherit;text-decoration:none;font-weight:bold}
+button{background:none;border:0;padding:10px}
+button:hover,a:hover{color:var(--red)}
+button:disabled{opacity:.6;cursor:wait}
+header,.row,nav,.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{background:#fffaf0;border-bottom:1px dashed #938d76;padding:16px 7%;justify-content:space-between;position:relative;z-index:5}
+.brand{font:var(--hand);display:flex;gap:10px;align-items:center}
+nav{gap:clamp(14px,2vw,36px);font-size:15px}
+[aria-current]{text-decoration:underline wavy var(--red) 2px;text-underline-offset:8px}
+.btn,.outline{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--blue);color:white;border:2px solid var(--blue);border-radius:7px 4px 6px 4px;padding:12px 21px;box-shadow:2px 3px #132744;font-size:16px}
+.btn:hover{background:#304e7c;color:white;transform:translateY(-2px)}
+.outline{background:#fffdf6;color:var(--blue);box-shadow:none}
+header .outline{padding:8px 16px;font-size:15px}
+#menu,[hidden]{display:none!important}
+#warning{text-align:center;background:#ffedb5;color:#68461b;font-size:14px;padding:6px 14px}
+main,footer{width:min(86%,1190px);margin:auto}
+main{min-height:74vh;padding:52px 0}
+.cover{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;min-height:clamp(490px,63vh,680px)}
+.label{font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+.flag{display:inline-block;transform:rotate(-2deg);background:#ffdf86;padding:6px 17px;clip-path:polygon(1% 0,100% 2%,98% 20%,100% 40%,98% 65%,100% 98%,0 100%,2% 77%,0 42%)}
+h1,h2,h3,.hand,summary{font:var(--hand);margin:0}
+h1{font-size:clamp(52px,6vw,90px);letter-spacing:-.035em}
+h2{font-size:42px;margin:25px 0 12px}
+h3{font-size:32px}
+.title{font-size:clamp(75px,10.7vw,153px);line-height:1.05;white-space:nowrap;position:relative;width:max-content;transform:rotate(-2deg);margin:12px 0 18px}
+.red,.sub{color:var(--red)}
+.sub{font:var(--hand);font-size:clamp(29px,3vw,45px)}
+.intro{max-width:455px;margin:22px 0 28px;line-height:1.75}
+.actions{gap:12px;margin:16px 0}
+.art{position:relative;aspect-ratio:1.07}
+.photo,.paper,.note{box-shadow:var(--shade);background:#fffef9;padding:22px;position:relative;transform:rotate(-1deg);overflow-wrap:anywhere}
+.photo{padding:3%;text-align:center;font:var(--hand);display:block}
+.photo img{width:100%;aspect-ratio:1.4;object-fit:cover;display:block;margin-bottom:10px;filter:sepia(.1)}
+.art .photo{position:absolute;width:79%;top:4%;right:5%;transform:rotate(2deg);padding-bottom:5%}
+.art .mini{width:49%;top:auto;bottom:0;right:auto;left:0;transform:rotate(-2deg);padding:2%;font-size:24px}
+.art .big img{aspect-ratio:1.36}
+.art .big{text-align:right;padding-right:3%}
+.tape:before{content:"";position:absolute;top:-13px;left:34%;width:33%;height:31px;background:repeating-linear-gradient(90deg,#dec291ad 0 3px,#dec29191 3px 5px);transform:rotate(-5deg);clip-path:polygon(0 0,100% 0,98% 15%,100% 32%,98% 64%,100% 100%,0 98%,2% 67%,0 51%,2% 28%);z-index:1}
+.mini:before{background:#96bfbccc;transform:rotate(7deg)}
+.art svg,.title svg{position:absolute;overflow:visible}
+.doodle{width:85px;top:0;left:-4%}
+.heart{width:16%;right:-3%;top:42%;transform:rotate(12deg)}
+.scribble{width:42%;right:0;bottom:1%;transform:rotate(-4deg);font:var(--hand);font-size:clamp(21px,2.1vw,31px);position:absolute;text-align:center}
+.chapters,.grid,.duo{display:grid;gap:26px;grid-template-columns:repeat(3,minmax(0,1fr));margin:35px 0}
+.chapters{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:62px}
+.note{text-align:left;background:#ffeba1;padding:20px;display:block}
+.note:nth-child(2n){background:#d4e6d5;transform:rotate(1.5deg)}
+.note:nth-child(3n){background:#f9d4c6}
+.note:nth-child(4n){background:#d3e6f4;transform:rotate(-1.5deg)}
+.note:hover,.photo:hover{transform:translateY(-4px)}
+.note b{float:right;font-size:23px}
+small{font-size:14px}
+.duo{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.paper:nth-child(even),.photo:nth-child(even){transform:rotate(1deg)}
+.ruled{background:repeating-linear-gradient(#fffdf4 0 27px,#d0dcea 27px 28px)}
+.graph{background-color:#f9fffe;background-image:linear-gradient(#cee2ee 1px,transparent 1px),linear-gradient(90deg,#cee2ee 1px,transparent 1px);background-size:16px 16px}
+.lab{background:radial-gradient(#a3c6b5 .8px,#f0f8ed 1px) 0 0/14px 14px}
+blockquote{margin:16px 0;border-left:3px solid #df694f;padding-left:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1.1fr .6fr 1fr;align-items:center;margin:46px auto;gap:18px}
+.pair img{width:100%;height:160px;object-fit:cover}
+.pair article:last-child{background:#ffebc4;transform:rotate(2deg)}
+details{padding:15px 0}summary{cursor:pointer;color:var(--red)}
+input,textarea,select{width:100%;border:1px solid #8994a0;border-radius:5px;background:#fffef9;padding:12px;margin:6px 0 14px}
+input[type=checkbox]{width:auto}
+label{font-weight:bold;display:block}
+textarea{min-height:135px;resize:vertical}
+.student{min-height:162px;text-align:left}
+.initial{font:var(--hand);border:2px solid;border-radius:50% 45% 54% 45%;display:inline-grid;place-items:center;width:52px;height:52px;margin-right:9px}
+.student h3{margin-top:10px}
+dialog{border:0;background:#fffaf0;color:inherit;width:min(92%,550px);padding:28px;box-shadow:var(--shade);max-height:90dvh;overflow-wrap:anywhere}
+dialog::backdrop{background:#142337aa}
+#close{float:right;font-size:26px;line-height:1}
+dialog.zoom{width:min(95%,950px)}
+dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
+canvas{width:100%;touch-action:none;display:block;background:white;border:1px dashed}
+.swatch{border-radius:50%;width:35px;height:35px}
+.swatch[aria-pressed=true]{outline:2px solid;outline-offset:4px}
+footer{padding:30px 0 110px;border-top:2px dashed #b1ab9c}
+#music{position:fixed;right:9px;bottom:9px;z-index:6;display:flex;align-items:center;gap:9px;background:#fffbef;border:2px solid;border-radius:8px;box-shadow:var(--shade);padding:6px 12px;font-size:14px}
+#toast{background:var(--blue);color:white;position:fixed;bottom:84px;left:50%;transform:translateX(-50%);padding:12px 18px;z-index:10;width:max-content;max-width:94%}
+@media(max-width:970px){
+#menu{display:block!important;font-size:24px;margin-left:auto}
+header{gap:8px;padding:9px 5%}nav{display:none;order:4;width:100%;padding:10px 0;gap:16px}nav.open{display:flex;flex-direction:column}
+.grid,.chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.art .photo{font-size:19px}.doodle{width:52px}
+}
+@media(max-width:740px){
+.cover,.duo,.pair{grid-template-columns:1fr;gap:24px}
+main{padding:34px 0}.title{font-size:19.5vw}.art{margin:20px auto;width:min(100%,470px)}
+.pair .hand{text-align:center}.pair svg{display:none}
+header .outline{font-size:13px;padding:7px}.brand{font-size:23px}header{gap:2px}.intro{margin:14px 0 20px}
+.chapters{gap:14px;margin-top:32px}.note{padding:14px}.note h3{font-size:26px}
+.actions>*{flex-grow:1}.actions .swatch{flex-grow:0}
+}
+@media(max-width:545px){.grid{grid-template-columns:1fr}.note b{display:none}.btn,.outline{padding:11px 13px;font-size:15px}#music span{display:none}#music{padding:4px 6px;font-size:12px}#music svg{width:32px;height:24px}.paper{padding:17px}.brand svg{width:27px}}
+:root{--blue:#193650;--red:#bd4637;--shade:0 1px 2px #4236282b,0 6px 12px #53391c15}
+body{background-color:#efe9da;background-image:linear-gradient(#866c490c 1px,transparent 1px),linear-gradient(90deg,#866c490c 1px,transparent 1px);background-size:24px 24px}
+body:before{opacity:.095}
+header{background:#fffcf3;border-bottom:1px solid #cfc4ae;padding:15px max(5%,calc((100% - 1230px)/2));box-shadow:0 3px 8px #3c281008}
+header .outline{background:var(--blue);color:white;font-size:14px;border-radius:8px}
+header .outline:hover,.btn:hover{color:white;background:#31516b}
+nav{font-size:15px;gap:clamp(18px,2.6vw,40px)}
+.brand{font-size:31px}
+main,footer{width:min(90%,1230px)}
+main{padding:clamp(30px,3.8vw,56px) 0 52px}
+#warning{font-size:13px}
+.cover{isolation:isolate;position:relative;gap:0;grid-template-columns:repeat(2,minmax(0,1fr));background:#fffdf4;box-shadow:0 2px #bdb39e,0 5px #fcf4e4,0 6px #b1a894,0 9px #e0d9c9,0 11px #244750,0 14px #25434b,0 22px 30px #362a1729,0 2px 4px #43291938;border-radius:11px 17px 15px 10px;min-height:0}
+.cover:before,.cover:after{content:"";position:absolute;inset:0 50% 0 0;border-radius:11px 0 0 10px;z-index:-1;background:linear-gradient(90deg,transparent 6.8%,#e792825e 6.8% calc(6.8% + 1px),transparent calc(6.8% + 1px) 91%,#8d73511c 99%,#ad916d63),repeating-linear-gradient(#fffdf4 0 32px,#dce5e2 32px 33px)}
+.cover:after{inset:0 0 0 50%;border-radius:0 17px 15px 0;background:linear-gradient(90deg,#8b705347,#8d73510d 6%,transparent 16%),radial-gradient(#a590711f .9px,transparent 1px) 0 0/13px 13px,#fffaf0}
+.leaf{padding:12% 7% 12% 12%;position:relative}
+.rings{position:absolute;top:5%;bottom:5%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;justify-content:space-around;z-index:3}
+.rings i{width:clamp(32px,3.4vw,50px);height:8px;background:linear-gradient(#514332,#e3d2ac 30%,#99876a 55%,#493e35 85%);border-radius:9px;box-shadow:0 3px 3px #281b0d50;position:relative}
+.rings i:after,.rings i:before{content:"";position:absolute;width:13px;height:13px;left:-3px;top:-2px;border-radius:50%;background:#453b2e;box-shadow:0 1px white,0 -1px 2px #8c755e;z-index:-1}
+.rings i:after{left:auto;right:-3px}
+.art{width:100%;aspect-ratio:1.03}
+.art .big{display:block;width:81%;right:9%;top:10%;padding:2.8% 2.8% 4%;background:#fffefa;transform:rotate(2deg);box-shadow:0 2px 3px #47341d36,0 14px 20px #54382027;transition:transform .2s;color:var(--blue)}
+.art .big:hover{transform:rotate(0) translateY(-4px)}
+.art .big img{aspect-ratio:1.32;margin-bottom:4%}
+.art .big span{font:var(--hand);display:block;text-align:center;font-size:clamp(23px,2.6vw,38px)}
+.big.tape:before{height:9%;top:-5%;left:30%;width:41%;background-color:#e8d3ad90}
+.bookmark{position:absolute;top:-1%;right:7%;height:18%;width:7%;background:repeating-linear-gradient(90deg,#b94837 0 1px,#be513e 1px 3px);clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);transform:rotate(-2deg)}
+.art .doodle{top:3%;left:3%;width:15%;transform:rotate(-12deg);filter:drop-shadow(2px 3px 1px #624a1a28)}
+.art .heart{top:63%;right:3%;width:15%}
+.art .scribble{width:52%;bottom:5%;right:25%;font-size:clamp(21px,2.05vw,30px);color:#3d5a74;transform:rotate(-3deg)}
+.plane{position:absolute;right:6%;top:6%;width:26%;color:#3a5b79;transform:rotate(-6deg)}
+.title{font-size:clamp(60px,9.05vw,125px);margin:19px 0 26px;letter-spacing:-.04em}
+.sub{font-size:clamp(27px,2.75vw,39px)}
+.intro{font-size:clamp(16px,1.34vw,19px);max-width:390px;margin:22px 0 29px}
+.actions .btn,.actions .outline{padding:13px 20px;min-height:50px;font-size:16px}
+.btn,.outline{border-radius:8px}
+.btn{box-shadow:0 3px 0 #0b2339}
+.outline{border-width:1.5px}
+.leaf .actions{margin:0}
+.leaf .flag{font-size:12px;letter-spacing:1.7px;padding:6px 14px}
+.folio{position:absolute;bottom:2%;font-size:12px;letter-spacing:2px;color:#716951;right:4%}
+.cover>.folio{left:2%;right:auto}
+.chapters{margin:70px 0 28px;gap:23px}
+.chapters .note{padding:25px 22px 20px}
+.chapters h3{margin:8px 0 2px;font-size:35px}
+.note,.paper{border-radius:2px 4px 6px 2px}
+.grid .note,.grid .paper,.duo .paper{transform:rotate(-.55deg)}
+.grid>:nth-child(even),.duo>.paper:nth-child(even){transform:rotate(.6deg)}
+.grid .student:hover,.chapters .note:hover,#people button:hover{transform:translateY(-5px) rotate(0)}
+.grid .student,.chapters a,#people button{transition:transform .18s ease,box-shadow .18s}
+.grid .student{background:#fffcf3;border-left:5px solid #e4af65;min-height:148px}
+.grid .student:nth-child(3n+2){border-color:#7caca1}
+.grid .student:nth-child(3n){border-color:#e69684}
+.initial{background:#ffe7a8;border:0;transform:rotate(-7deg)}
+.grid .student:nth-child(3n+2) .initial{background:#d4e6d5}
+.grid .student:nth-child(3n) .initial{background:#f9d4c6}
+.paper{padding:28px}
+.paper h3{margin:8px 0}
+.grid,.duo,.pair{gap:32px}
+.pair .hand{text-align:center}
+article.paper blockquote{margin-bottom:0}
+h1{line-height:1.07}
+dialog{border-radius:9px;box-shadow:0 20px 80px #1a211f55;padding:32px}
+dialog h2{margin:4px 0 18px}
+dialog[open]{animation:appear .18s ease-out}
+@keyframes appear{from{transform:translateY(9px);opacity:.5}}
+body:has(dialog[open]){overflow:hidden}
+#close{margin:-12px -14px 0 0}
+#gate .outline{margin-top:14px}
+#search,#private{max-width:620px;display:block}
+:focus-visible{outline:3px solid #a74832;outline-offset:4px}
+#music{box-shadow:0 3px 8px #342a1f2e;bottom:18px;right:18px}
+#music[aria-pressed=true]{background:#ffe9a5}
+#menu{line-height:1}
+#menu[hidden]{display:none!important}
+#people button{min-height:112px}
+#inside .row{justify-content:space-between;margin:12px 0}
+#inside .row span{flex:1;text-align:center}
+#inside .row button{font-size:24px}
+#inside img{object-fit:contain}
+#inside label{margin-top:10px}
+#page:not(:has(.cover)){padding:clamp(26px,4vw,66px);background:#fffcf3;border-radius:10px;box-shadow:0 4px #d0c6b1,0 7px #fffbef,0 11px 20px #44382422;margin:40px auto 65px;overflow-wrap:anywhere}
+#page:not(:has(.cover))>h1{font-size:clamp(48px,5.2vw,76px);margin:8px 0 16px}
+#page:not(:has(.cover)) .photo{padding:5%;background:white}
+#page .grid .photo img{aspect-ratio:1.28}
+#page .duo section{min-width:0}
+#page .pair article{min-width:0}
+@media(max-width:1100px){
+ .leaf{padding-left:10%;padding-right:6%}
+ .leaf .actions>*{padding:10px 12px;font-size:15px}
+ .chapters .note{padding:19px 15px;font-size:15px}
+ .chapters h3{font-size:30px}
+ .grid,.duo,.pair{gap:23px}
+}
+@media(max-width:970px){
+ header{padding:10px 5%}
+ nav.open{align-items:stretch;text-align:center;gap:0}
+ nav a{padding:12px}
+ .leaf .actions{gap:8px}.leaf .actions>*{padding:9px;font-size:14px;min-height:44px}
+ .leaf .flag{font-size:10px;letter-spacing:1px}
+ .intro{margin:16px 0}
+ .title{margin:16px 0 20px}
+ .art .scribble{bottom:3%}
+ .pair{grid-template-columns:1fr 1fr}
+ .pair>div{grid-column:1/-1;grid-row:1}
+ .pair svg{display:none}
+ #page:not(:has(.cover)){width:94%;padding:4%}
+ .paper{padding:20px}
+}
+@media(max-width:740px){
+ .cover{grid-template-columns:100%;padding:0;gap:0}
+ .cover:before{inset:0 0 0 0;border-radius:10px}
+ .cover:after{display:none}
+ .rings{top:2px;bottom:auto;left:5%;right:5%;height:1px;flex-direction:row;transform:none}
+ .rings i{width:7px;height:26px;top:-13px;background:linear-gradient(90deg,#46372c,#e5d7b3 35%,#514536)}
+ .rings i:before{top:17px;width:11px;height:11px;left:-2px}.rings i:after{display:none}
+ .leaf{padding:11% 6% 4% 10%}
+ .plane{top:8%;width:22%;right:4%}
+ .leaf .flag{font-size:11px}
+ .title{font-size:min(18.2vw,100px)}
+ .sub{font-size:min(7.2vw,37px)}
+ .intro{max-width:100%;font-size:16px;line-height:1.6}
+ .art{margin:0 auto 12px;width:94%;aspect-ratio:1.14}
+ .art .big{top:6%}.art .heart{top:62%}.art .scribble{bottom:-1%;width:68%;right:16%}
+ .art .doodle{top:0}.bookmark,.folio{display:none}
+ .leaf .actions>*{padding:10px 7px}
+ .chapters{margin-top:48px;gap:22px 14px}
+ .chapters .note{font-size:14px}
+ .chapters h3{font-size:27px}
+ .brand{font-size:25px}
+ .pair{grid-template-columns:1fr}
+ #page:not(:has(.cover)){margin:20px auto 34px;padding:24px 5%}
+ .grid{grid-template-columns:1fr}
+ .grid,.duo{gap:26px}
+ .paper{padding:18px}
+ dialog{padding:24px}
+ #music{right:10px;bottom:10px}
+}
+@media(max-width:380px){
+ .brand{font-size:21px;gap:4px}
+ header .outline{font-size:12px}
+ .chapters{grid-template-columns:1fr}
+ .leaf .actions>*{font-size:13px}
+ .leaf .flag{font-size:10px}
+ .plane{width:18%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:740px){.art .scribble{bottom:-3%}.art{margin-bottom:25px}.intro{font-size:15.5px;text-wrap:pretty}.brand svg{flex-shrink:0}.actions .swatch{flex:0 0 35px}.actions .btn,.actions .outline{padding:10px 14px}.leaf .actions>*{padding:10px 7px}.leaf .actions .btn,.leaf .actions .outline{font-size:14px}.leaf .actions{gap:6px}}
+@media(max-width:360px){.leaf .actions>*{flex:1 1 100%}}
+@media(min-width:971px) and (max-width:1040px){nav{gap:17px}}
+#music svg,#music b{pointer-events:none}
+#music b{font-family:Arial,sans-serif}
+#page .note h3{line-height:1.12}
+#page a,#page button{touch-action:manipulation}
+#page :is(.paper,.note) a{overflow-wrap:anywhere}
+#page .grid .student{width:100%}
+#page .duo .photo img{height:auto}
+#page .pair .hand svg{display:block}
+@media(max-width:970px){#page .pair .hand svg{display:none}}
+@media(min-width:741px){.art .scribble{bottom:3%}}
+</style></head><body>
+<header><a href="#home" class="brand"><svg width="36" height="40" viewBox="0 0 40 44" fill="none" stroke="#19345a" stroke-width="2" transform="rotate(-8)"><rect x="6" y="3" width="29" height="37" rx="3" fill="#f39a81"/><path d="M11 3v37M2 10h7M2 17h7M2 24h7M2 31h7"/><path fill="#fff" d="M16 10h14v12H16z"/><path d="M18 15h10m-10 3h7"/></svg>10 I Diaries</a>
+<button id="menu" type="button" aria-controls="mainNav" aria-label="Menu" aria-expanded="false">☰</button>
+<nav id="mainNav"><a href="#home">Cover</a><a href="#teachers">Teachers</a><a href="#batch">Slam Book</a><a href="#photos">Gallery</a><a href="#fun">Fun Zone</a><a href="#contact">Contact</a></nav>
+<button class="outline" id="desk">Batch login ↗</button></header>
+<div id="warning" hidden>Demo mode · No private access or online delivery. Use sample text only.</div>
+<main id="page"></main>
+<footer><svg viewBox="0 0 150 70" width="135" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 53Q54 73 51 43C48 15 16 48 43 56Q70 65 92 35" stroke-dasharray="5 5"/><path d="M78 24L145 4L119 54L108 34L95 46L96 31Z" fill="#dceafa"/><path d="M96 31L145 4L108 34"/></svg><div class="hand">Made at 2 AM with chai &amp; exam panic — Class 10 I ♡</div>
+<small>© Class 10 I Farewell Committee · Keep our pages within the batch. Ask before sharing photos. <a href="#contact">Request a correction</a></small></footer>
+<button id="music" aria-label="Play or pause Last Bell" aria-pressed="false"><svg width="46" height="32" viewBox="0 0 46 32" stroke="currentColor" stroke-width="2" fill="#f9cb79"><rect x="1" y="1" width="44" height="30" rx="3"/><rect x="5" y="6" width="36" height="14" fill="#fff"/><circle cx="13" cy="13" r="4"/><circle cx="33" cy="13" r="4"/><path d="M10 31l3-7h20l3 7M19 13h8"/></svg><span>Last Bell</span><b>▶︎</b></button>
+<audio id="track" src="bell.mp3" loop preload="none"></audio>
+<dialog id="modal"><button id="close" type="button" aria-label="Close">×</button><div id="inside"></div></dialog><div id="toast" role="status" hidden></div>
+<script>
+
+const DEMO=location.protocol==='file:';
+const SAMPLE=null;
+const $=id=>document.getElementById(id), page=$('page'),modal=$('modal'),inside=$('inside');
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const staff=[
+["Shonali Saha Ma’am","English · Class Teacher","The moment Ma’am opened the attendance register and suddenly all 44 of us knew how to whisper.","Who is still saying ‘present’ for their friend?"],
+["Shubhum Tiwari Sir","Staffroom bestie","Shonali Ma’am’s best friend, and the sweetest person to run into after a rough paper.","Paper kaisa gaya? Sach wala answer dena."],
+["Ajay Trivedi Sir","Hindi","Two pages of bhavarth later, the poet’s feelings were clearer than our own.","Sandarbh bhi likhna hai, beta!","ruled"],
+["Ritesh Tiwari Sir","Maths","One tiny giggle. Then eye contact with the next bench. Phir poori row gayi.","Hee hee hee… hasi aa rahi hai?","graph"],
+["Shalini Sinha Ma’am","Social Science","The map was blank. So were we. Someone behind us whispered ‘thoda left’.","Left of what, exactly?","ruled"],
+["Naveen Singh Sir","Chemistry","That one last-minute coefficient that finally balanced the equation. Pure sukoon.","Atoms gino, guesses nahi.","lab"],
+["Himanshu Trivedi Sir","Physics","The ray diagram was perfect until somebody asked which side was negative.","Sign convention yaad hai?","graph"],
+["Abhishek Trivedi Sir","AI","We all became IT experts the minute the projector stopped working.","Ek baar run karke dikhao.","lab"]];
+const teacher=id=>staff[Number(id.slice(2))-1]?.[0]||'Teacher';
+const captions=['One more photo, please!','Last bench, first love','Kal se pakka padhai','Group study. Allegedly.','Same gang, different plans','The syllabus won.'];
+let choices={},state,token='',route,timeout,epoch=0;
+$('warning').hidden=!DEMO;
+function tell(msg){clearTimeout(timeout);$('toast').hidden=false;$('toast').textContent=msg;timeout=setTimeout(()=>$('toast').hidden=true,3800)}
+function popup(html,zoom=false){inside.innerHTML=html;modal.classList.toggle('zoom',zoom);if(!modal.open)modal.showModal();modal.scrollTop=0}
+$('close').onclick=()=>modal.close();
+modal.onclose=()=>{
+ if(modal.open)return;
+ inside.replaceChildren();scanned='';
+ if(!state&&route!=='home'){history.replaceState(null,'',location.pathname+location.search);render()}
+};
+modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}});
+document.addEventListener('keydown',e=>{
+ if(modal.open&&modal.classList.contains('zoom')){
+ if(e.key==='ArrowRight')$('next')?.click();
+ if(e.key==='ArrowLeft')$('prev')?.click()
+ }
+ if(e.key==='Escape'&&document.querySelector('nav.open'))$('menu').click()
+});
+document.addEventListener('click',e=>{if(!e.target.closest('header')&&document.querySelector('nav.open'))$('menu').click()});
+
+$('menu').onclick=()=>$('menu').setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'));
+$('music').onclick=async()=>{const t=$('track');try{if(t.paused)await t.play();else t.pause();$('music').setAttribute('aria-pressed',String(!t.paused));$('music').querySelector('b').textContent=t.paused?'▶︎':'Ⅱ'}catch{tell('Keep bell.mp3 beside index.html to play the tape.')}};
+async function request(args,key=token){
+ const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:key,...args}),cache:'no-store',signal:AbortSignal.timeout(20000)});
+ if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Login unavailable. Check the Pages Functions deployment.');
+ if(!r.ok){const data=await r.json().catch(()=>({}));throw Error(data.message||'Check Cloudflare Pages Functions.')}
+ return r.json()
+}
+const isTeacher=()=>state?.me.startsWith('t_');
+const person=id=>state.students.find(s=>s.id===id);
+function demo(me='stu_01'){
+ state={me,students:SAMPLE||Array.from({length:44},(_,i)=>({id:'stu_'+String(i+1).padStart(2,'0'),name:'Classmate '+(i+1),roll:i<27?i+1:[29,30,31,34,33,35,36,37,39][i-27]})),notes:[],signs:[],links:{email:'committee@example.com'}};
+}
+function go(where){if(location.hash==='#'+where)render();else location.hash=where}
+function login(next='desk'){
+ if(document.querySelector('nav.open'))$('menu').click();
+ if(DEMO){
+ popup(`<h2>Open the diary</h2><p>Offline preview · No real sign-in. Changes disappear on reload or when switching roles. Never enter private notes.</p><button class="btn" id="ds">Student preview →</button><p>Or try a teacher’s desk</p><select id="who" aria-label="Demo teacher">${staff.map(([n],i)=>`<option value="t_${i+1}">${n}</option>`).join('')}</select><button class="outline" id="dt">Continue to Teacher Desk</button>`);
+ $('ds').onclick=()=>{demo();modal.close();go(next)};
+ $('dt').onclick=()=>{demo($('who').value);modal.close();go('desk')};return}
+ const qr=!!scanned;
+ popup(`<h2>${qr?'QR pass ready':'Batch login'}</h2><p>Only for Class 10 I students, teachers and the farewell committee.</p><form id="gate">${qr?'<p>Only continue with your own QR pass.</p>':'<label>Roll or ID<input required name="ident" placeholder="e.g. stu_28 or 29"></label><label>Unique code<input name="code" type="password" required autocomplete="off"></label>'}<button class="btn">${qr?'Continue to Teacher Desk':'Open my diary'} →</button>${qr?'<button class="outline" type="button" id="sq">Continue as student / admin</button>':''}<p role="alert" id="error"></p></form><small>With a QR, your assigned role opens automatically. Ask the committee privately for a replacement pass.</small>`);
+ const gate=$('gate');if(!qr)gate.ident.focus();if(qr)$('sq').onclick=()=>gate.requestSubmit();
+ gate.onsubmit=async e=>{e.preventDefault();let key=scanned||gate.code.value.trim(),id=qr?'':gate.ident.value.trim().toLowerCase().replace(/^0+(?=\d)/,'');
+ if(!qr&&(!id||!key)){$('error').textContent='Enter both your ID and your code.';return}
+ gate.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{let data=await request({identity_input:id},key);if(!modal.open||!gate.isConnected)return;scanned='';token=key;state=data;modal.close();go(state.me==='admin'?'desk':next)}
+ catch(err){if(gate.isConnected){$('error').textContent=err.message;gate.querySelectorAll('button').forEach(b=>b.disabled=false)}}}
+}
+$('desk').onclick=()=>state?go('desk'):login();
+function logout(){choices={};epoch++;token=scanned='';state=null;modal.close();go('home')}
+async function save(btn,args,done){
+ const version=epoch;btn.disabled=true;
+ try{
+ if(DEMO){
+ if(args.op==='note'){state.notes=state.notes.filter(n=>n.target!==args.dest);state.notes.push({author:state.me,target:args.dest,body:args.msg,published:args.pub})}
+ if(args.op==='profile')person(state.me).profile=args.details;
+ if(args.op==='sign')state.signs=args.msg?[{name:'Your preview',src:args.msg}]:[];
+ }else{const data=await request(args);if(version!==epoch)return;if(!data.signs&&state.signs)data.signs=state.signs;state=data}
+ if(btn.isConnected)done()
+ }catch(e){if(modal.open&&$('formError'))$('formError').textContent=e.message;else tell(e.message)}finally{btn.disabled=false}
+}
+function cover(){
+ page.innerHTML=`<section class="cover"><div class="rings" aria-hidden="true">${'<i></i>'.repeat(10)}</div><span class="folio">01</span><div class="leaf"><svg class="plane" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 53Q54 73 51 43C48 15 16 48 43 56Q70 65 92 35" stroke-dasharray="5 5"/><path d="M78 24L145 4L119 54L108 34L95 46L96 31Z" fill="#dceafa"/><path d="M96 31L145 4L108 34"/></svg><span class="flag label">The farewell scrapbook</span>
+ <h1 class="title">Class 10 I<svg style="width:102%;left:0;bottom:-5%" viewBox="0 0 450 27"><path d="M3 18Q164 -3 441 10Q203 6 122 24" fill="none" stroke="#d05039" stroke-width="5" stroke-linecap="round"/></svg><svg style="width:12%;right:-15%;top:-6%" viewBox="0 0 50 55"><path d="M3 27L8 4M16 32L37 10M22 44L47 38" stroke="#ce493c" stroke-width="4" stroke-linecap="round"/></svg></h1>
+ <div class="sub">44 of us. One last bell.</div>
+ <p class="intro">“Kal milte hain” kehna easy tha, na?<br>Ab last period khatam ho gaya, aur pehli baar kisi ko ghar jaane ki jaldi nahi hai.</p>
+ <div class="actions"><button class="btn" id="enter">Open scrapbook &nbsp; →</button><a class="outline" href="#photos">View photos</a></div></div>
+ <div class="art"><div class="bookmark"></div><button class="photo big tape" id="bigPhoto" aria-label="Open photo gallery"><img src="0.jpg" alt="Friends together in the sunset"><span>Bas ek aur photo, please!</span></button>
+ <svg class="doodle" viewBox="0 0 80 88"><path d="M34 4L46 31L76 24L52 47L67 76L37 60L11 80L19 49L0 34L28 33Z" fill="#ffdb68" stroke="#203961" stroke-width="3" stroke-linejoin="round"/></svg>
+ <svg class="heart" viewBox="0 0 80 80"><path d="M38 71C-29 17 17 -7 37 23C68 -16 106 28 38 71Z" fill="#ed796a" stroke="white" stroke-width="8"/><path d="M38 71C-29 17 17 -7 37 23C68 -16 106 28 38 71Z" stroke="#ab392d" stroke-width="3" fill="none"/></svg>
+ <div class="scribble">Friends, before the bell ♡</div><span class="folio">02</span></div></section>
+ <div class="chapters">${[['teachers','The Legends','Staffroom stories'],['batch','Slam Book','All 44 of us'],['fun','Sign My Shirt','Bring a marker'],['contact','Farewell Desk','Send a memory']].map(([id,n,t],i)=>`<a class="note tape" href="#${id}"><b>↗</b><small>0${i+1} /</small><h3>${n}</h3>${t}</a>`).join('')}</div>`;
+ $('bigPhoto').onclick=()=>go('photos');$('enter').onclick=()=>state?go('batch'):login('batch')
+}
+function teachers(){
+ function card(i){const [name,subject,memory,,paper]=staff[i],note=state.notes.find(n=>n.author==='t_'+(i+1)&&n.target==='batch'&&n.published);
+ return `<article class="paper tape ${paper||''}">${i===0?'<span class="flag hand" style="position:absolute;top:28px;right:-4px">The Boss</span><img src="5.jpg" alt="A stack of school books">':''}<small class="label">${subject}</small><h3>${name}</h3><p>${memory}</p><b class="red">To all 44 of us</b><blockquote>${note?esc(note.body):'A space for '+name+'’s note ♡'}</blockquote></article>`}
+ page.innerHTML=`<h1>The Legends Who Survived Us</h1><div class="pair">${card(0)}<div class="hand red">Official Staffroom Besties<svg width="100%" viewBox="0 0 170 65"><path d="M6 10Q80 93 163 11" fill="none" stroke="currentColor" stroke-dasharray="5 5" stroke-width="3"/><path d="M145 13L164 9L160 30" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>${card(1)}</div><details><summary>★ Trivedi Trio</summary>Ajay Trivedi Sir, Himanshu Trivedi Sir &amp; Abhishek Trivedi Sir. Say “Trivedi Sir” in the corridor and hope you’ve revised all three subjects.</details><div class="grid">${staff.slice(2).map((_,i)=>card(i+2)).join('')}</div><a class="btn" href="#fun">Catchphrase board →</a>`
+}
+const fields={nick:'Nickname',quote:'My quote',likely:'Most likely to…',memory:'Favourite memory'};
+function matches(q){return state.students.filter(s=>[s.name,s.id,s.roll??'',s.profile?.nick||''].join(' ').toLowerCase().includes(q.trim().toLowerCase()))}
+function batch(){
+ page.innerHTML=`<h1>The Batch of Class 10 I</h1><p>44 names. Find your bench partner, or open your own page to fill it in.</p><label>Search the slam book<input type="search" id="search" autocomplete="off" placeholder="Name, nickname, ID or roll"></label><div class="grid" id="list"></div>`;
+ ($('search').oninput=()=>{$('list').innerHTML=matches($('search').value).map(s=>`<button data-id="${s.id}" class="student note"><span class="initial">${esc(s.name.split(' ').slice(0,2).map(n=>n[0]).join(''))}</span><small>${s.roll?'Roll '+s.roll:s.id}</small><b>↗</b><h3>${esc(s.name)}</h3></button>`).join('')||'No match. Try a first name.'})();
+ $('list').onclick=e=>{const id=e.target.closest('button')?.dataset.id;if(id)profile(person(id))}
+}
+function profile(s,edit=false){
+ popup(`<h2>${esc(s.name)}</h2><p>${s.id} ${s.roll?'· Roll '+s.roll:''}</p><form id="entry">${Object.entries(fields).map(([k,title],i)=>`<label>${title}</label>${edit?`<textarea name="${k}" aria-label="${title}" maxlength="${[40,200,120,300][i]}">${esc(s.profile?.[k])}</textarea>`:`<blockquote>${esc(s.profile?.[k]||['Still a secret','“Kal se serious study.”','save you a seat','That surprise free period.'][i])}${s.profile?.[k]?'':' <small>(prompt)</small>'}</blockquote>`}`).join('')}${state.me===s.id?`<p>Visible to the batch. Keep personal details out.</p><button class="btn">${edit?'Save my page':'Edit my page'}</button>`:''}<p id="formError"></p></form>`);
+ $('entry').onsubmit=e=>{e.preventDefault();if(!edit)return profile(s,true);save(e.submitter,{op:'profile',details:Object.fromEntries(new FormData(e.target))},()=>profile(person(s.id)))}
+}
+
+function gallery(){
+ page.innerHTML=`<span class="flag label">Evidence · exhibit A</span><h1>Caught on Camera</h1><p>Unsplash mood photos for now. Our real candids belong in the batch album.</p><div class="grid">${captions.map((c,i)=>`<button class="photo tape" data-pic="${i}"><img loading="lazy" src="${i}.jpg" alt="${c}">${c}</button>`).join('')}</div><button class="btn" data-link="album">Full resolution · Google Drive ↗</button>`;
+ page.querySelectorAll('[data-pic]').forEach(b=>b.onclick=()=>{let i=Number(b.dataset.pic);function show(){popup(`<img src="${i}.jpg" alt="${captions[i]}"><div class="row"><button id="prev" aria-label="Previous">←</button><span class="hand">${captions[i]}</span><button id="next" aria-label="Next">→</button></div><button data-link="album" class="outline">Download originals ↗</button>`,true);$('prev').onclick=()=>{i=(i+5)%6;show()};$('next').onclick=()=>{i=(i+1)%6;show()}}show()})
+}
+function panel(){
+ const links={email:'Committee email',group:'WhatsApp group',photos:'Drive submission',album:'Drive album'};
+ page.innerHTML=`<div class="row"><span class="flag">Admin only</span><button id="refresh">Refresh</button><button id="exit">Sign out</button></div><h1>Farewell Committee</h1><div class="duo"><form class="paper" id="settings"><h3>Contact links</h3>${Object.entries(links).map(([k,title])=>`<label>${title}<input name="${k}" type="${k==='email'?'email':'url'}" value="${esc(state.links[k])}"></label>`).join('')}<button class="btn">Save links</button></form><section class="paper"><h3>Batch passes</h3><p>${state.accounts.filter(a=>a.active).length} / 52 active</p><select id="account" aria-label="Account">${state.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.id+' · '+a.name+(a.active?'':' (inactive)'))}</option>`).join('')}</select><button id="revoke" class="outline">Revoke pass</button><button id="clear">Remove profile & doodle</button><p>Use the offline generator to issue a replacement pass.</p></section></div><h2>Feedback · latest 100</h2>${state.feedback.map(f=>`<article class="paper"><b>${esc(f.sender)} · ${new Date(f.sent*1000).toLocaleString()}</b><blockquote>${esc(f.body)}</blockquote></article>`).join('')||'No messages yet.'}`;
+ $('exit').onclick=logout;
+ $('refresh').onclick=e=>save(e.target,{op:'read'},panel);
+ $('settings').onsubmit=e=>{e.preventDefault();save(e.submitter,{op:'links',details:Object.fromEntries(new FormData(e.target))},()=>{panel();tell('Saved')})};
+ for(const op of ['clear','revoke'])$(op).onclick=e=>{const dest=$('account').value;if(confirm(e.target.textContent+' for '+dest+'?'))save(e.target,{op,dest},panel)}
+}
+
+function desk(){
+ if(state.me==='admin')return panel();
+ const t=isTeacher(),mine=state.notes.filter(n=>n.author===state.me),written=mine.filter(n=>n.target!=='batch').length;
+ page.innerHTML=`<div class="row"><span class="flag label">${t?'Teacher':'Student'} desk</span><button class="outline" id="refresh">Refresh</button><button id="exit">Sign out</button></div><h1>${esc(t?teacher(state.me):person(state.me).name)}</h1>`;
+ if(t){
+ page.insertAdjacentHTML('beforeend',`<div class="duo"><button class="note tape" id="all"><h3>To all 44 students →</h3>Batch note · ${mine.find(n=>n.target==='batch')?.published?'Published':'Draft'}</button><a class="note" href="#private" id="jump"><h3>Private 1-on-1 notes ↓</h3>${written} / 44 written</a></div><label>Find one student<input type="search" id="private" placeholder="Name, ID or roll"></label><div class="grid" id="people"></div>`);
+ $('jump').onclick=e=>{e.preventDefault();$('private').focus()};
+ $('all').onclick=()=>compose('batch');
+ ($('private').oninput=()=>{$('people').innerHTML=matches($('private').value).map(s=>{const n=mine.find(x=>x.target===s.id);return `<button class="note" data-id="${s.id}"><h3>${esc(s.name)}</h3>${s.id} · ${n?n.published?'Sent':'Draft':'Write →'}</button>`}).join('')||'No student found.'})();
+ $('people').onclick=e=>{let id=e.target.closest('button')?.dataset.id;if(id)compose(id)}
+ }else{
+ const show=target=>state.notes.filter(n=>n.target===target&&n.published).map(n=>`<article class="paper"><h3>${teacher(n.author)}</h3><blockquote>${esc(n.body)}</blockquote></article>`).join('')||'<p>No letters here yet. Check back after the last bell.</p>';
+ page.insertAdjacentHTML('beforeend',`<button class="btn" id="edit">My slam book page</button><div class="duo"><section><h2>Just for me</h2>${show(state.me)}</section><section><h2>To all 44 of us</h2>${show('batch')}</section></div>`);
+ $('edit').onclick=()=>profile(person(state.me),true)
+ }
+ $('refresh').onclick=e=>save(e.target,{op:'read'},()=>{desk();tell('Up to date')});
+ $('exit').onclick=logout
+}
+function compose(dest){
+ const n=state.notes.find(x=>x.author===state.me&&x.target===dest);
+ popup(`<h2>${dest==='batch'?'To all 44 students':esc(person(dest).name)}</h2><p>${dest==='batch'?'Published on your teacher card.':'Private · '+dest+' and you. Project admins have database access.'}</p><form id="letter"><label>Your note<textarea required maxlength="3000" name="body">${esc(n?.body)}</textarea></label><label><input type="checkbox" name="publish" ${n?.published?'checked':''}> Publish to recipient(s)</label><p>Unchecked saves a draft and withdraws any published version.</p><button class="btn">Save note</button><p id="formError"></p></form>`);
+ $('letter').onsubmit=e=>{e.preventDefault();const f=e.target,msg=f.body.value.trim();if(!msg){$('formError').textContent='Write something first.';return}
+ save(e.submitter,{op:'note',dest,msg,pub:f.publish.checked},()=>{modal.close();desk();tell(DEMO?'Preview only · in memory':f.publish.checked?'Published':'Draft saved')})}
+}
+function fun(){
+ if(!DEMO&&!state.signs){
+   page.innerHTML='<h1>Sign My Shirt</h1><p>Getting the class doodles…</p><button id="wallLoad" class="outline">Retry</button>';
+   const load=$('wallLoad');
+   load.onclick=()=>save(load,{op:'wall'},fun);
+   load.click();return
+ }
+ page.innerHTML=`<h1>Sign My Shirt</h1><p>Uniform pe pen allowed. Aaj ke liye. Use a doodle or nickname, never your official signature.</p><div class="duo"><section><div class="actions">${['#193866','#cf3c30','#138558','#763986','#151515'].map((c,i)=>`<button aria-label="${['Blue','Red','Green','Purple','Black'][i]}" aria-pressed="${!i}" class="swatch" style="background:${c}"></button>`).join('')}<button id="undo">Undo</button><button id="clear">Clear</button></div><canvas width="720" height="560" id="shirt" aria-label="Draw with a finger or mouse"></canvas><div class="actions"><button class="btn" id="pin">Pin to batch wall</button><button id="dl">Save PNG ↓</button><button id="remove">Unpin mine</button></div><small>One shirt per person. Pinning replaces your last design.</small></section><section><h2>On the wall</h2><div class="duo">${state.signs.map(s=>`<div class="photo"><img style="aspect-ratio:9/7" src="${esc(s.src)}" alt="Doodle">${esc(s.name)}</div>`).join('')||'First marker is yours!'}</div></section></div><h2>Guess the teacher</h2><p>Our classroom impressions, recreated for fun. Tap to reveal.</p><div class="duo">${staff.map(s=>`<details class="paper"><summary>“${s[3]}”</summary>${s[0]}</details>`).join('')}</div><h2>Batch awards</h2><p>Pick your winners for a personal awards sheet. Your picks stay until you sign out or reload.</p><div class="grid">${['Last-minute notes supplier','Canteen queue sprinter','Best straight face during scolding','Always has an extra pen','Unofficial class photographer','Group chat night owl'].map(a=>`<label class="note">${a}<select><option>Nominate…</option>${state.students.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>`).join('')}</div>`;
+ page.querySelectorAll('.grid select').forEach((box,i)=>{box.selectedIndex=choices[i]||0;box.onchange=()=>choices[i]=box.selectedIndex});
+ const c=$('shirt'),p=c.getContext('2d');let color='#193866',active=null,history=[];
+ function reset(){p.fillStyle='white';p.fillRect(0,0,720,560);p.strokeStyle='#254366';p.lineWidth=4;p.lineJoin=p.lineCap='round';p.stroke(new Path2D('M275 28 Q360 157 445 28 L558 59 684 195 578 270 540 226 540 530 180 530 180 226 142 270 36 195 162 59Z M275 28Q360 69 445 28 M180 510H540 M427 168H514V238L470 252 427 238Z'))}
+ reset();
+ page.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{page.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',x===b));color=b.style.background});
+ function mark(e,first){let b=c.getBoundingClientRect(),x=(e.clientX-b.left)*720/b.width,y=(e.clientY-b.top)*560/b.height;if(first){p.beginPath();p.moveTo(x+.1,y)}p.lineTo(x,y);p.strokeStyle=color;p.lineWidth=5;p.stroke();p.beginPath();p.moveTo(x,y)}
+ c.onpointerdown=e=>{if(active!==null)return;active=e.pointerId;c.setPointerCapture(active);history.push(p.getImageData(0,0,720,560));if(history.length>12)history.shift();mark(e,true)};
+ c.onpointermove=e=>{if(e.pointerId===active)mark(e,false)};c.onlostpointercapture=()=>active=null;
+ $('undo').onclick=()=>{if(history.length)p.putImageData(history.pop(),0,0)};
+ $('clear').onclick=()=>{reset();history=[]};
+ $('dl').onclick=()=>{let a=document.createElement('a');a.download='10-I.png';a.href=c.toDataURL();a.click()};
+ function pin(b,msg){if(msg.length>90000)return tell('Too detailed for the wall. Save PNG or simplify it.');save(b,{op:'sign',msg},()=>{fun();tell(DEMO?'Preview wall updated':'Wall updated')})}
+ $('pin').onclick=e=>{if(!history.length)return tell('Draw your doodle first.');pin(e.target,c.toDataURL())};$('remove').onclick=e=>{if(confirm('Remove your pinned shirt?'))pin(e.target,'')}
+}
+document.addEventListener('click',e=>{
+ const link=e.target.closest('[data-link]')?.dataset.link;if(!link)return;
+ const url=state.links[link];
+ if(/^https:\/\//.test(url))window.open(url,'_blank','noopener,noreferrer');else popup('<h2>Link coming soon</h2><p>The committee hasn’t connected this folder or group yet. Leave a message at the Farewell Desk.</p><button class="btn" id="goto">Farewell Desk</button>');
+ if($('goto'))$('goto').onclick=()=>{modal.close();go('contact')}
+});
+function contact(){
+ let email=state.links.email||'committee@example.com';
+ page.innerHTML=`<span class="flag label">After the last bell</span><h1>Farewell Desk</h1><p>Spotted a typo? Found the one photo where everyone’s eyes are open?</p><div class="duo"><section><article class="paper tape"><h3>Farewell Committee</h3><p>Plans, group invites &amp; the inevitable “dress code kya hai?”</p>${email.endsWith('example.com')?esc(email)+' (placeholder)':`<a href="mailto:${esc(email)}">${esc(email)}</a>`}<p><button class="outline" data-link="group">WhatsApp group ↗</button></p></article><h2>Photo drop</h2><p>Check with everyone in the frame first.</p><button data-link="photos" class="btn">Submit via Google Drive ↗</button></section>
+ <form id="feedback" class="paper ruled"><h3>To the website creator</h3><p>Corrections, feedback &amp; removal requests. Your batch ID is included.</p><label>Message<textarea required maxlength="1200" name="body" placeholder="Ek chhoti si request…"></textarea></label><button class="btn">${DEMO?'Save demo message ↓':'Send feedback →'}</button><p role="status" id="result">${DEMO?'Demo downloads a text file only. Nothing is sent.':''}</p></form></div>`;
+ $('feedback').onsubmit=e=>{e.preventDefault();let msg=e.target.body.value.trim();if(!msg)return $('result').textContent='Please add a message.';
+ if(DEMO){let a=document.createElement('a');a.download='feedback.txt';a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(msg);a.click();$('result').textContent='Download requested. Nothing sent.';return}
+ save(e.submitter,{op:'feedback',msg},()=>{e.target.reset();$('result').textContent='Received by the farewell desk. Thank you!'})}
+}
+function render(){
+ document.title='10 I Diaries · '+({home:'Cover',teachers:'Teachers',batch:'Slam Book',photos:'Gallery',fun:'Fun Zone',contact:'Farewell Desk',desk:'My Desk'}[location.hash.slice(1)]||'Farewell');
+ document.querySelector('nav').classList.remove('open');$('menu').hidden=document.querySelector('nav').hidden=state?.me==='admin';$('menu').setAttribute('aria-expanded',false);
+ route=location.hash.slice(1)||'home';
+ if(!['teachers','batch','photos','fun','desk','contact'].includes(route))route='home';
+ if(state?.me==='admin')route='desk';
+ if(!state&&route!=='home'&&DEMO)demo();
+ $('desk').textContent=state?'My desk ↗':'Batch login ↗';
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(route!=='home'&&!state){cover();login(route)}else ({home:cover,teachers,batch,photos:gallery,fun,desk,contact})[route]();
+ window.scrollTo(0,0)
+}
+document.querySelectorAll('header a,footer a').forEach(a=>a.onclick=()=>{if(a.hash===location.hash)render()});
+window.onhashchange=()=>{
+ if(modal.open)modal.close();
+ if(location.hash.startsWith('#k=')){
+ scanned=location.hash.slice(3);history.replaceState(null,'',location.pathname+location.search);
+ epoch++;state=null;token='';render();login()
+ }else render()
+};
+window.addEventListener('pagehide',()=>{token=scanned='';state=null;epoch++;modal.close();page.replaceChildren()});
+window.addEventListener('pageshow',e=>{if(e.persisted)render()});
+render();if(scanned)login()
+</script></body></html>
