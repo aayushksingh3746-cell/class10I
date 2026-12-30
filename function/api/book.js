@@ -8,15 +8,60 @@ export async function onRequestPost({request,env}){
  try{
  const raw=await request.text()
  if(raw.length>96000)return fail('File too large',413)
- const {token,identity_input='',op='read',dest='',msg='',pub=false,details={}}=JSON.parse(raw)
+ const sql=(q,...params)=>params.length?env.DB.prepare(q).bind(...params):env.DB.prepare(q)
+ const get=async id=>JSON.parse((await sql('SELECT links FROM config WHERE id=?',id).first())?.links||'{}')
+ const {proof,token,identity_input='',op='read',dest='',msg='',pub=false,details={}}=JSON.parse(raw)
+ if(op==='cover')return reply({cover:await get(2)})
  if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token)||typeof msg!=='string'||typeof dest!=='string')return fail()
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('')
- const sql=(q,...params)=>params.length?env.DB.prepare(q).bind(...params):env.DB.prepare(q)
  const account=await sql('SELECT id,roll FROM people WHERE digest=? AND expires>unixepoch()',hash).first()
  if(!account||!(identity_input===''||identity_input===account.id||(account.roll!=null&&String(account.roll)===identity_input)))return fail('Check your ID and pass.')
  const me=account.id,admin=me==='admin',t=teacher.test(me),s=student.test(me)
  if(!admin&&!t&&!s)return fail()
+ const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('')
+ if(op==='challenge'){
+ await sql('CREATE TABLE IF NOT EXISTS diary_locks(id TEXT PRIMARY KEY,salt TEXT NOT NULL,verifier TEXT,tries INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0)').run()
+ await sql('INSERT OR IGNORE INTO diary_locks(id,salt) VALUES(?,?)',me,crypto.randomUUID()).run()
+ const lock=await sql('SELECT salt,verifier FROM diary_locks WHERE id=?',me).first()
+ return reply({salt:lock.salt,first:!lock.verifier,me})
+ }
+ if(!/^[0-9a-f]{64}$/.test(proof)||typeof proof!=='string')return fail()
+ const verifier=await sha(proof)
+ if(op==='claim'){
+ const write=await sql('UPDATE diary_locks SET verifier=? WHERE id=? AND verifier IS NULL AND EXISTS(SELECT 1 FROM people WHERE id=? AND digest=?)',verifier,me,me,hash).run()
+ if(!write.meta.changes)return fail('Already registered. Sign in again.')
+ }
+ const lock=await sql('SELECT verifier,tries,blocked FROM diary_locks WHERE id=?',me).first()
+ if(!lock?.verifier)return fail()
+ if(lock.blocked>Date.now()/1000)return fail('Too many attempts. Wait 10 minutes.',429)
+ if(lock.verifier!==verifier){
+ await sql('UPDATE diary_locks SET tries=(tries+1)%5,blocked=CASE WHEN tries>=4 THEN unixepoch()+600 ELSE blocked END WHERE id=?',me).run()
+ return fail('Incorrect passphrase. Five failures pause access for 10 minutes.')
+ }
+ if(lock.tries||lock.blocked)await sql('UPDATE diary_locks SET tries=0,blocked=0 WHERE id=?',me).run()
  switch(op){
+ case 'claim':break
+ case 'issue':{
+ if(!admin||!(student.test(dest)||teacher.test(dest))||!/^[a-f0-9]{64}$/.test(msg)||![7,30,90,365].includes(details.days))return fail()
+ const result=await sql('UPDATE people SET digest=?,expires=unixepoch()+? WHERE id=?',msg,details.days*86400,dest).run()
+ if(!result.meta.changes)return fail('Missing account.')
+ break}
+ case 'publish':{
+ if(!admin)return fail()
+ const visible={},batch={}
+ for(const [k,n] of Object.entries({headline:60,intro:260,caption:60,tag:48}))visible[k]=String(details[k]??'').trim().slice(0,n)
+ for(const [k,v] of Object.entries(details)){
+ if(/^photo[0-5]$/.test(k)||/^quote[0-7]$/.test(k)||/^memory[0-7]$/.test(k)||k==='notice'||k==='letter')batch[k]=String(v).trim().slice(0,k==='letter'?2400:500)
+ }
+ await sql('INSERT OR REPLACE INTO config(id,links) VALUES(2,?),(3,?)',JSON.stringify(visible),JSON.stringify(batch)).run()
+ break}
+ case 'eraseFeedback':
+ if(!admin||!Number.isSafeInteger(details.id))return fail()
+ await sql('DELETE FROM feedback WHERE rowid=?',details.id).run();break
+ case 'eraseNote':
+ if(!t||!(dest==='batch'||student.test(dest)))return fail()
+ await sql('DELETE FROM notes WHERE author=? AND target=?',me,dest).run();break
+
  case 'wall':case 'read':break
  case 'profile':{
  if(!s)return fail()
@@ -47,11 +92,13 @@ export async function onRequestPost({request,env}){
  await sql(op==='revoke'?'UPDATE people SET digest=NULL WHERE id=?':"UPDATE people SET profile='{}',signature='' WHERE id=?",dest).run();break
  default:return fail()
  }
+ const content={...await get(2),...await get(3)}
+ const faculty=(await sql("SELECT id,name FROM people WHERE id GLOB 't_*' ORDER BY id").all()).results
  const links=JSON.parse((await sql('SELECT links FROM config WHERE id=1').first())?.links||'{"email":"committee@example.com"}')
- if(admin)return reply({me,links,feedback:(await sql('SELECT * FROM feedback ORDER BY sent DESC LIMIT 100').all()).results,accounts:(await sql("SELECT id,name,digest IS NOT NULL AND expires>unixepoch() AS active FROM people WHERE id!='admin' ORDER BY id").all()).results})
+ if(admin)return reply({me,content,faculty,links,feedback:(await sql('SELECT rowid AS fid,* FROM feedback ORDER BY sent DESC LIMIT 100').all()).results,accounts:(await sql("SELECT p.id,name,expires,digest IS NOT NULL AND expires>unixepoch() AS active,verifier IS NOT NULL AS claimed FROM people p LEFT JOIN diary_locks l ON l.id=p.id WHERE p.id!='admin' ORDER BY p.id").all()).results})
  const students=(await sql("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' ORDER BY id").all()).results.map(p=>({...p,profile:JSON.parse(p.profile)}))
  const notes=(await sql("SELECT * FROM notes WHERE author=? OR (published=1 AND target IN ('batch',?))",me,me).all()).results
  const signs=(op==='sign'||op==='wall')?(await sql("SELECT name,signature AS src FROM people WHERE signature<>''").all()).results:undefined
- return reply({me,links,students,notes,signs})
+ return reply({me,content,faculty,links,students,notes,signs})
  }catch{return fail('Check D1 setup and try again.',500)}
 }
