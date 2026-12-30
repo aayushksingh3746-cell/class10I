@@ -45,13 +45,36 @@ async function onRequestPost({request,env}){
  }
  if(op==='publicScenes')return reply({slides:await slides(false)})
  if(op==='cover')return reply({cover:await get(2)})
- if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token)||typeof msg!=='string'||typeof dest!=='string')return fail()
+ const sid=typeof token==='string'&&/^session:[a-f0-9]{32}$/.test(token)?token.slice(8):'';
+ const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('')
+ let account,cookie='',sessionKey='';
+ const respond=body=>{const r=reply(sessionKey?{...body,sessionKey}:body);if(cookie)r.headers.set('Set-Cookie',cookie);return r};
+ const cookieFor=(id,value,ttl)=>'__Host-aps'+id+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+ttl;
+ if(typeof msg!=='string'||typeof dest!=='string')return fail()
+ if(sid){
+ if(['claim','challenge'].includes(op))return fail()
+ const secret=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-aps'+sid+'='))?.split('=')[1]
+ if(!secret)return fail('Sign in again.',401)
+ const digest=await sha(secret);
+ if(op==='logout'){
+ await sql('DELETE FROM book_sessions WHERE sid=? AND digest=?',sid,digest).run()
+ cookie=cookieFor(sid,'',0);return respond({ok:true})
+ }
+ account=await sql('SELECT p.id,p.roll FROM book_sessions s JOIN people p ON p.id=s.owner AND p.digest=s.pass WHERE s.sid=? AND s.digest=? AND s.until_at>unixepoch() AND p.expires>unixepoch()',sid,digest).first()
+ if(!account)return fail('Session expired. Please sign in again.',401)
+ await sql('UPDATE book_sessions SET until_at=unixepoch()+900 WHERE sid=? AND until_at<unixepoch()+840',sid).run()
+ if(op==='keep')return reply({ok:true})
+ }else{
+
+ const user=typeof token==='string'&&token.startsWith('user:')?token.slice(5):'';
+ if(user&&(!student.test(user)&&!teacher.test(user)&&user!=='admin'||op==='claim'))return fail()
+ if(typeof token!=='string'||(!user&&!/^[A-Za-z0-9_-]{43}$/.test(token))||typeof msg!=='string'||typeof dest!=='string')return fail()
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('')
- const account=await sql('SELECT id,roll FROM people WHERE digest=? AND expires>unixepoch()',hash).first()
- if(!account||!(identity_input===''||identity_input===account.id||(account.roll!=null&&String(account.roll)===identity_input)))return fail('Check your pass. It may have expired, been replaced, or belong to a different account.')
+ account=user?await sql('SELECT id,roll,digest FROM people WHERE id=? AND digest IS NOT NULL AND expires>unixepoch()',user).first():await sql('SELECT id,roll,digest FROM people WHERE digest=? AND expires>unixepoch()',hash).first()
+ if(!account||!(identity_input===''||identity_input===account.id||(account.roll!=null&&String(account.roll)===identity_input)))return fail('Check your username and password or request an active pass.')
  const me=account.id,admin=me==='admin',t=teacher.test(me),s=student.test(me)
  if(!admin&&!t&&!s)return fail()
- const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('')
+
  if(op==='challenge'){
  await sql('CREATE TABLE IF NOT EXISTS diary_locks(id TEXT PRIMARY KEY,salt TEXT NOT NULL,verifier TEXT,tries INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0)').run()
  await sql('INSERT OR IGNORE INTO diary_locks(id,salt) VALUES(?,?)',me,crypto.randomUUID()).run()
@@ -61,6 +84,7 @@ async function onRequestPost({request,env}){
  if(typeof proof!=='string'||!/^[0-9a-f]{64}$/.test(proof))return fail()
  const verifier=await sha(proof)
  if(op==='claim'){
+ if(user)return fail()
  const write=await sql('UPDATE diary_locks SET verifier=? WHERE id=? AND verifier IS NULL AND EXISTS(SELECT 1 FROM people WHERE id=? AND digest=?)',verifier,me,me,hash).run()
  if(!write.meta.changes)return fail('Already registered. Sign in again.')
  }
@@ -69,12 +93,38 @@ async function onRequestPost({request,env}){
  if(lock.blocked>Date.now()/1000)return fail('Too many attempts. Wait 10 minutes.',429)
  if(lock.verifier!==verifier){
  await sql('UPDATE diary_locks SET tries=(tries+1)%5,blocked=CASE WHEN tries>=4 THEN unixepoch()+600 ELSE blocked END WHERE id=?',me).run()
- return fail('Incorrect passphrase. Five failures pause access for 10 minutes.')
+ return fail('Incorrect password. Five failures pause access for 10 minutes.')
  }
  if(lock.tries||lock.blocked)await sql('UPDATE diary_locks SET tries=0,blocked=0 WHERE id=?',me).run()
- if(admin)await sql("INSERT OR IGNORE INTO people(id,name) VALUES ('t_9','Alka Srivastava')").run()
+ if(payload.startSession===true&&(op==='claim'||op==='read')){
+ const id=crypto.randomUUID().replaceAll('-',''),secret=crypto.randomUUID()+crypto.randomUUID()
+ await sql('CREATE TABLE IF NOT EXISTS book_sessions(sid TEXT PRIMARY KEY,owner TEXT NOT NULL,pass TEXT NOT NULL,digest TEXT NOT NULL,until_at INTEGER NOT NULL)').run()
+ await sql('DELETE FROM book_sessions WHERE until_at<=unixepoch()').run()
+ await sql('INSERT INTO book_sessions VALUES(?,?,?,?,unixepoch()+900)',id,me,account.digest,await sha(secret)).run()
+ cookie=cookieFor(id,secret,28800);sessionKey='session:'+id
+ }
+ }
+ const me=account.id,admin=me==='admin',t=teacher.test(me),s=student.test(me)
+ if(!admin&&!t&&!s)return fail()
+
+ if(admin&&['read','claim'].includes(op))await sql("INSERT OR IGNORE INTO people(id,name) VALUES ('t_9','Alka Srivastava')").run()
  const photoID=id=>teacher.test(id)?20+Number(id.slice(2)):100+Number(id.slice(4))
  switch(op){
+ case 'album':{
+ const rows=(await sql('SELECT id,links FROM config WHERE id BETWEEN 30 AND 35').all()).results
+ return reply({photos:Object.fromEntries(rows.map(r=>[r.id-30,r.links]))})
+ }
+ case 'setAlbum':{
+ const {slot,consent,remove}=details
+ if(!admin||!Number.isInteger(slot)||slot<0||slot>5)return fail()
+ if(remove===true)await sql('DELETE FROM config WHERE id=?',30+slot).run()
+ else{
+ if(consent!==true||msg.length>400000||msg.length<100||!msg.startsWith('data:image/jpeg;base64,/9j/')||/[^a-zA-Z0-9+/=]/.test(msg.slice(23)))return fail('Check the image and sharing permission.',400)
+ await sql('INSERT OR REPLACE INTO config(id,links) VALUES(?,?)',30+slot,msg).run()
+ }
+ return reply({ok:true})
+ }
+
  case 'portraits':{
  if(!['teachers','students'].includes(dest))return fail()
  const start=dest==='teachers'?20:100
@@ -163,17 +213,18 @@ async function onRequestPost({request,env}){
  await sql('INSERT OR REPLACE INTO config VALUES(1,?)',JSON.stringify(links)).run();break}
  case 'revoke':case 'clear':
  if(!admin||!(student.test(dest)||teacher.test(dest)))return fail()
+ if(op==='clear'&&teacher.test(dest))return fail('Use Teacher photos to remove a portrait.',400)
  if(op==='clear')await sql('DELETE FROM config WHERE id=?',photoID(dest)).run();await sql(op==='revoke'?'UPDATE people SET digest=NULL WHERE id=?':"UPDATE people SET profile='{}',signature='' WHERE id=?",dest).run();break
  default:return fail()
  }
  const content={...await get(2),...await get(3)}
  const faculty=(await sql("SELECT id,name FROM people WHERE id GLOB 't_*' ORDER BY id").all()).results
  const links=JSON.parse((await sql('SELECT links FROM config WHERE id=1').first())?.links||'{"email":"committee@example.com"}')
- if(admin)return reply({me,content,faculty,lessons:{staff,tributes},links,feedback:(await sql('SELECT rowid AS fid,* FROM feedback ORDER BY sent DESC LIMIT 100').all()).results,accounts:(await sql("SELECT p.id,name,json_extract(profile,'$.elective') AS elective,expires,digest IS NOT NULL AND expires>unixepoch() AS active,verifier IS NOT NULL AS claimed FROM people p LEFT JOIN diary_locks l ON l.id=p.id WHERE p.id!='admin' ORDER BY p.id").all()).results})
- const students=(await sql("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' ORDER BY id").all()).results.map(p=>({...p,profile:JSON.parse(p.profile)}))
+ if(admin)return respond({me,students:(await sql("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' ORDER BY id").all()).results.map(p=>({...p,profile:JSON.parse(p.profile||'{}')})),notes:(await sql("SELECT * FROM notes WHERE target='batch' AND published=1").all()).results,signs:op==='wall'?(await sql("SELECT name,signature AS src FROM people WHERE signature<>''").all()).results:undefined,content,faculty,lessons:{staff,tributes},links,feedback:(await sql('SELECT rowid AS fid,* FROM feedback ORDER BY sent DESC LIMIT 100').all()).results,accounts:(await sql("SELECT p.id,name,json_extract(profile,'$.elective') AS elective,expires,digest IS NOT NULL AND expires>unixepoch() AS active,verifier IS NOT NULL AS claimed FROM people p LEFT JOIN diary_locks l ON l.id=p.id WHERE p.id!='admin' ORDER BY p.id").all()).results})
+ const students=(await sql("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' ORDER BY id").all()).results.map(p=>({...p,profile:JSON.parse(p.profile||'{}')}))
  const notes=(await sql("SELECT * FROM notes WHERE author=? OR (published=1 AND target IN ('batch',?))",me,me).all()).results
  const signs=(op==='sign'||op==='wall')?(await sql("SELECT name,signature AS src FROM people WHERE signature<>''").all()).results:undefined
- return reply({me,content,faculty,lessons:{staff,tributes},links,students,notes,signs})
+ return respond({me,content,faculty,lessons:{staff,tributes},links,students,notes,signs})
  }catch{return fail('Check D1 setup and try again.',500)}
 }
 

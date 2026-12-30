@@ -1,43 +1,61 @@
-# The Unwritten Chapter • Class 10 I • 2026–27
+# The Unwritten Chapter • Edition 6
 
-Army Public School, L.B.S. Marg, Lucknow
+Army Public School, L.B.S. Marg, Lucknow • Class 10 I • 2026–27
 
-## Update the existing Class 10 I site
+## Updating an existing site
 
-1. Use the existing GitHub repository connected to your class10i Worker. Put public/, worker.js and wrangler.jsonc directly at the repository root. Upload the extracted files, without an extra enclosing folder. Keep existing custom routes or bindings if you have added any since the previous version.
-2. Commit the frontend and Worker together to main. The deploy command is `npx wrangler deploy` with the repository root as the build directory. This is a Workers project. The backend is self-contained in worker.js.
-3. The existing D1 binding DB is already specified in wrangler.jsonc. This upgrade uses your existing people, notes, feedback and config tables and preserves passphrases. If your D1 already has the class roster and active admin, no SQL or reseeding is needed. An authenticated admin visit adds the ninth teacher to an eight-teacher roster. Do not upload the private setup ZIP, seed.sql, any admin credentials, QR files or the offline preview.
-4. Check that the latest deployment is successful. Open /api/health on the live origin. A Ready response means the admin record is active and required tables exist. Test sign-in on your normal live domain. Avoid generating QR codes on a temporary preview URL.
+1. Keep your D1 database, admin login and QR codes. Skip first-time setup. Keep a copy of custom photos and any custom Worker settings.
+2. From the extracted ZIP, update public/ and worker.js together at the repository root. Include wrangler.jsonc for the supplied class10i project if you have not customised it. Commit to main once. Keep any existing custom bindings in your configuration.
+3. Open the live site at /admin. Enter admin and your current password or use the original QR. The Worker creates a small book_sessions table automatically. No manual SQL is required for an existing working account.
+4. On phones, use Manage to choose a section. On desktop, use the sidebar. View website opens the yearbook, where the admin toolbar has edit shortcuts and a Dashboard button. Only admins see this toolbar.
+5. To change a tribute, open Teacher photos → Edit teacher stories → Publish changes → View teachers. Gallery photos → Edit photo captions works the same way. The public homepage, members-only gallery, and teacher portraits are separate image collections.
+6. Enter /api/health on your site to check the database if sign-in fails. A real admin dashboard lists the counts returned by D1. Check for 44 students and nine teachers before issuing passes. If the banner says Offline tour, you opened a local file. Use your deployed address for real edits.
+7. Changes are visible when a member opens a fresh page or refreshes their tab. Test from an independent browser before sharing passes. On a shared device, choose Sign out.
 
-## Admin sign-in
+## Publish with GitHub and Cloudflare Workers
 
-Go to /admin, choose Admin in the top navigation or the three-line mobile menu, use Admin sign-in in the footer, or append /#admin to your live site address. If signed in as someone else, use My desk → Sign out first.
-Choose Open QR image and select your original admin.png. Alternatively paste the code from the third line of admin.txt. No username or role selection is needed. Use the passphrase you previously set. Only on first enrolment, choose and confirm a phrase with at least 12 characters. Do not send codes or passphrases in chat.
-The Admin link does not grant access. Only the active admin pass can use it. Ordinary Sign in also routes a valid admin to the dashboard. A printed QR can be scanned with your phone camera. Login state is in memory. Reloading or 15 minutes of inactivity requires a new sign-in.
+1. Extract this ZIP. Use the private GitHub repository connected to your class10i Worker. Keep the public folder intact. Put public/, worker.js, wrangler.jsonc and README.md directly in the project root. Replace the previous deployment files together. Back up any custom photos first.
+2. Keep the separate setup file and preview on your device. Never upload them, student lists, passwords or QR codes. Do not enable GitHub Pages for this repository.
+3. Commit to main. In the existing Worker, use the repository root, an empty build command and deploy command npx wrangler deploy. The Worker contains the entire API. No Pages Functions directory is required.
+4. The supplied wrangler.jsonc uses your class10i-db database as DB. Keep your custom bindings and routes if you added any. If you use a different account, change the database ID before deploying.
+5. Open /api/health on your production domain. Ready means the tables and active admin record are present. Check the roster in Admin. Use the final domain to issue QR codes.
 
-## Dashboard tour
+## Sign in at /admin
 
-- Overview shows valid passes, enrolled accounts, passes expiring in seven days and inactive accounts. Select a number to filter the roster.
-- QR passes lets you find a person, choose a validity period, issue or revoke a code and remove a profile and doodle. Save the PNG or code before closing. Replacement invalidates the former code and keeps the passphrase. Verify the recipient before first sign-in. Anyone holding an unclaimed pass could register first.
-- Cover photos controls three homepage pictures. Select a slot, choose a JPEG, PNG or WebP up to 15 MB, move the focus sliders and compare desktop and phone crops. Set the caption, choose an audience, confirm permission and publish. The browser resizes and converts the image to a compressed JPEG before sending it to the Worker. Keep your original. The three images use reserved D1 config rows 10–12. They do not replace the separate gallery or story pictures.
-- Signed-in members only is the default for each new upload. Visitors see a fallback. Public means anyone can see and save the photo. Changing the crop does not hide people outside the crop. Get permission before posting and avoid sensitive details. Use View cover to compare the visitor and member versions. Restore default removes the upload from the current site. It cannot recall downloaded copies. Other viewers should reload to see changes.
-- Yearbook text edits the public cover, story and closing text, member notice and letter, teacher memories and gallery captions. Preview the cover text before publishing. Batch letters are separate from private teacher notes.
-- Contact links sets a committee email, group link, submission folder and high-resolution album. Keep sharing restricted in Drive. Inbox shows the latest 100 feedback messages and lets you delete messages.
-- Sign out before leaving a shared device. The app does not give the committee an inbox for private letters. D1 owners can read database data. This is not end-to-end encryption.
+- Already set a password or passphrase? Use username admin and that existing password. Your original admin QR also works with your password. Open QR image accepts PNG, JPEG and WebP. For the old 43-character backup pass, use the password box on /admin. The code is on line 3 of your original admin.txt.
+- Only created empty tables? Download Private-D1-Setup-v5.html separately, open it locally in Chrome, and generate the admin temporary password. Save it privately. In Cloudflare → D1 → class10i-db → Console, execute its SQL blocks one at a time. Check for 44 students, 9 teachers and 1 admin. Sign in as admin with that temporary password and choose your own password.
+- Existing records are skipped. Setup cannot recover a lost password or replace an expired admin pass. Do not reinitialise a working database. If an older roster has eight teachers, an authenticated administrator visit adds the Marketing teacher.
+- No shared default password exists. Keep your administrator credentials in a password manager.
 
-## Photos and the offline tour
+## Give each person access
 
-The first image and crest are supplied by the organiser. The other five gallery images are illustrative Unsplash placeholders. Their source URLs are in public/photos.txt. For permanent public replacements via GitHub, keep the exact filenames public/0.jpg, public/1.jpg and public/4.jpg for the three cover slots. These files are also used elsewhere on the site and are public. Admin uploads take precedence. Never commit private class photos to GitHub.
-The separate offline tour uses only sample accounts, simulates dashboard changes in the browser and cannot issue real passes. Use the live deployment for all actual data.
+1. Select QR passes, search a name, check the person and choose 7, 30, 90 or 365 days. Issue their pass and download the QR and login text before closing.
+2. Share privately. An unclaimed QR can enrol its first holder. Verify recipients and have them set their password immediately. A member may scan with the phone camera, scan in the site on HTTPS, open a saved QR, or enter their username and temporary password. Only newly issued unclaimed passes show a temporary password. Existing legacy unclaimed users can scan their QR or enter their username with their original long code.
+3. On first login the member chooses a password with at least 12 characters. Returning members use their username and password, or their QR and password. IDs are stu_01 through stu_44 and t_1 through t_9. Never infer usernames from roll numbers. Role checks run in the Worker.
+4. Replacing a QR disables its previous code and preserves an enrolled password. Revoke disables both login routes. Neither action resets a forgotten password. The site has no automated password recovery. Five consecutive rejected personal passwords pause access for ten minutes. Reloading the same tab keeps an active sign-in. A 15-minute inactivity timeout or an eight-hour cookie expiry requires a fresh login. Sign out on shared devices.
 
+## Personalise the book
 
-## Edition 4 • 11 URLs
+- Teacher photos supports nine portraits, zoom, positioning, replacing and removal. Students can upload their own photo in My desk. Only publish with permission.
+- Gallery has six private slots. Current artwork uses the school and five illustrative photographs. Replace them from Admin. Set captions in Text & stories. Configure high-resolution Drive links separately.
+- Homepage photos has three slots. Select Public only for approved public images. A restricted upload leaves the default visible to guests. Pictures are resized in the browser. Keep originals.
+- QR passes also lets you assign AI or Marketing. Electives are blank until assigned. Clear removes a student's profile, elective, thought, photo and doodle.
+- Text & stories edits the home subtitle, story introduction, closing copy, notices, tribute stories, classroom lines and gallery captions. Classroom lines are recollections. The Bholi question is paraphrased and the Marketing exercise is a prompt.
+- Contact links configures committee email, group, Drive submissions and album. Keep Drive access restricted. Member feedback appears in Messages. The public Contact page gives directions without exposing private links.
+- Teachers can draft and publish batch or individual notes. The app exposes private messages to their author and intended recipient. Database owners can read D1. This is not end-to-end encryption. Members see one another’s profiles, portraits, thoughts and shirt doodles as soon as saved. No pre-publication moderation queue is included.
+- Profile media uses config rows 21–29 and 101–144. Album slots use 30–35, cover photos use 10–12. A bookmark stores just the chapter identifier on the device.
 
-Open /, /story and /contact as a visitor. /teachers, /batch, /thoughts, /photos, /fun, /farewell and /desk need a member pass. /admin uses the existing committee account. These HTML entry points share book.js and book.css. Navigation within the signed-in book keeps the session in memory. A hard refresh or a new tab needs authentication again. The bookmark stores just the chapter name on the device.
+## Complete file guide
 
-- Use Teacher photos to select one of the nine teachers, crop the image, confirm permission and save. Use My desk → My photo for a student's own portrait. Published portraits are batch-visible. Keep originals offline. Config rows 21–29 and 101–144 store the compressed JPEGs.
-- In QR passes select a student and set their elective. No student has been assigned an elective by guesswork. A student's profile and thoughts are visible to members immediately. To moderate, use the clear control after checking the selected account. Clearing removes their portrait, profile, elective and shirt.
-- Use Admin → Yearbook text to edit each teacher's memory, classroom line and longer story. The supplied dialogues are classroom recollections. Check them with the teachers. The Bholi question is paraphrased. The Marketing prompt is a suggested activity.
-- Use a private GitHub repository. The Worker source includes the default class recollections. Only public/ is served as static files. Replace any older public files or published snapshots containing private information. Do not activate GitHub Pages on this repository.
-- If the database really is empty, open the separate Private-D1-Setup.html locally in a browser. Follow its instructions to add the missing tables and roster. It skips existing records, including any existing administrator. Never upload that file, the offline preview, or raw QR codes. Do not run first-time setup to recover a lost pass.
-- End-to-end testing was local using Wrangler, Chromium and a temporary D1. Check your live /api/health and confirm member access on your own domain before distributing passes. Ship the whole public folder with worker.js and wrangler.jsonc. No functions/api/book.js file is referenced.
+- worker.js runs sign-in, role checks, QR issuance, notes, content, gallery and profile APIs.
+- wrangler.jsonc connects Workers, assets and D1.
+- public/index.html, story.html and contact.html are public entry points.
+- public/teachers.html, batch.html, thoughts.html, photos.html, fun.html, farewell.html and desk.html require membership for private content.
+- public/admin.html opens the committee login.
+- public/book.css and book.js hold the shared responsive styles and page logic. The tab holds a session reference. A matching HttpOnly cookie is required. Passwords and QR codes are not saved to browser storage.
+- public/pass.js and read.js generate and decode QR codes locally.
+- public/awes.jpg, 0.jpg, 1.jpg, 2.jpg, 3.jpg, 4.jpg, 5.jpg and bell.mp3 are the crest, photography and opt-in music.
+- public/1.ttf, 2.ttf, normal.woff2 and italic.woff2 are the local fonts.
+- public/_headers, photos.txt, Cormorant-license.txt, dmsans.txt, QR-license.txt and jsqr-license.txt contain response headers, attribution and licences.
+
+The separate offline preview uses sample identities and simulated edits. The ZIP is the deployment version. Open it through Cloudflare Workers for real authentication. The accompanying preview and private setup HTML must never be deployed.
