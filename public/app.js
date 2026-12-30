@@ -1,0 +1,92 @@
+'use strict'
+let ticket=location.hash.startsWith('#k=')?location.hash.slice(3):''
+if(ticket)history.replaceState(null,'',location.pathname+location.search)
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s)), root=$('#app')
+const demo=window.tour!==undefined
+let route,params,user,cover,book,students,teachers,copy,timer
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const paths={arrow:'M3 12h18m-7-7 7 7-7 7',back:'M21 12H3m7-7-7 7 7 7',up:'M5 19 19 5M6 5h13v13',menu:'M2 5h20M2 12h20M2 19h20',login:'M15 21h5V3h-5M3 12h12m-5-5 5 5-5 5',play:'M6 4v16l14-8z',pause:'M7 4v16M17 4v16',user:'M12 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M4 21a8 7 0 0 1 16 0',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-4m-3-3v3m7-7h.1',house:'M3 10l9-7 9 7v11H3zM9 21v-7h6v7',photo:'M2 4h20v16H2zM2 17l6-6 5 5 3-3 6 5M15 8h1',mail:'M2 4h20v16H2zM2 5l10 8L22 5',book:'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const art=[
+'M37 82V69Q38 52 61 49L75 62 89 49Q112 52 113 69V82ZM59 49l5 18 11-5 11 5 5-18M72 65l-3 17m9-17 3 17M59 26a16 17 0 1 0 32 0 16 17 0 1 0-32 0M59 26q14 1 21-10l11 10M42 48a12 13 0 1 1 7-23m-16 26Q10 55 11 76h19m78-28a12 13 0 1 0-7-23m16 26q23 4 22 25h-19M14 22l-5-7m13 0-1-9m109 11 2-10m5 15 7-6',
+'M22 12h107v59H22zM16 71h119v6H16zM40 77l-6 14m72-14 6 14M43 37l-7 16m7-16 7 16m-10-6h7m10-8h10m-5-5v10M80 31h30M80 41h20M80 51h24M96 70V63h22v7M11 35l-7-4m8-4-6-8m129 13 10-6',
+'M22 30Q22 24 29 24H52L58 14H91L98 24H121Q128 24 128 31V75Q128 82 121 82H29Q22 82 22 75ZM49 53a26 26 0 1 0 52 0 26 26 0 1 0-52 0M56 53a19 19 0 1 0 38 0 19 19 0 1 0-38 0M65 49q1-5 7-7M22 39h29m48 0h29m-97-15v-6h13v6m63 7h10M115 16l1-10m9 12 7-8m1 14 11-3',
+'M19 35l56 38 56-38v53H19zM19 88l38-27m74 27L93 61M19 35l17-11m95 11-17-11M36 45V9h78v36M50 22h48M50 31h32M75 58q-22-15-8-17 5 0 8 6 3-6 8-6 14 2-8 17M9 30l-5-6m133 6 6-8'
+]
+const go=p=>demo?'#/'+p:'/'+p
+const link=(p,label,cl='')=>'<a href="'+go(p)+'" class="'+cl+'">'+label+'</a>'
+const action=(id,label,cl='pill')=>'<button type="button" id="'+id+'" class="'+cl+'">'+label+'</button>'
+const field=(k,label,v='',type='text',max=500)=>'<label>'+label+(type==='area'?'<textarea rows="4" maxlength="'+max+'" name="'+k+'">'+esc(v)+'</textarea>':'<input type="'+type+'" name="'+k+'" maxlength="'+max+'" value="'+esc(v)+'">')+'</label>'
+const submit=label=>'<button class="pill">'+label+'</button>'
+const tag=t=>'<div class="eyebrow">'+esc(t)+'</div>'
+const head=(a,b,c='')=>tag(a)+'<h1>'+esc(b)+'</h1><p class="intro">'+esc(c)+'</p>'
+function notify(text){clearTimeout(timer);$('#toast').textContent=text;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,4200)}
+function popup(html,wide=false){const d=$('dialog');$('#modalError').textContent='';d.className=wide?'wide':'';$('#panel').innerHTML=html;d.showModal()}
+function closeBox(){$('dialog').close()}
+$('#close').onclick=closeBox
+async function api(op,data={}){
+ if(demo)return tour(op,data)
+ const r=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
+ const body=await r.json().catch(()=>({error:'Open the Cloudflare Worker address for sign-in.'}))
+ if(r.status===401)location.assign('/login')
+ if(body.error)throw Error(body.error)
+ return body
+}
+function fail(e){const msg=e.message||'Please reconnect and try again.';if($('dialog').open)$('#modalError').textContent=msg;else notify(msg)}
+window.addEventListener('unhandledrejection',e=>{fail(e.reason)})
+function form(selector,fn){
+ const f=$(selector)
+ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button:not([type=button])');if(b.disabled)return;b.disabled=true
+ try{await fn(Object.fromEntries(new FormData(f)),f)}catch(e){fail(e)}finally{b.disabled=false}}
+}
+async function logout(){await api('logout');if(demo)location.hash='#/';else location.replace('/')}
+const admin=()=>user?.id==='admin'
+const tabs={'':'Home',batch:'Our Class',teachers:'Teachers',memories:'Memories',contact:'Contact'}
+function header(){
+ return '<header><a class="brand" href="'+go('')+'"><img src="awes.jpg" alt="AWES"><div><strong>APS Lucknow</strong><small>L.B.S. Marg</small></div></a><nav>'+Object.entries(tabs).map(([p,l])=>link(p,l,route===p?'active':'')).join('')+'</nav><div class="row">'+link(admin()?'admin':user?'desk':'login',icon(user?'user':'login')+(admin()?'Admin':user?'My desk':'Sign in'),'pill')+action('menu',icon('menu'),'menu')+'</div></header>'
+}
+function shell(content,home=false){
+ root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
+ $('#menu').setAttribute('aria-label','Menu')
+ $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
+ if($('#exit'))$('#exit').onclick=logout
+}
+function music(){
+ const a=$('audio'),b=$('#music')
+ const show=()=>b.innerHTML='<span class="round">'+icon(a.paused?'play':'pause')+'</span><span>'+(a.paused?'Play music':'Pause music')+'</span>'
+ b.setAttribute('aria-label','Play or pause music');b.onclick=()=>a.paused?a.play():a.pause();a.onplay=a.onpause=show;show()
+}
+async function home(){
+ const cards=[['batch','Our Class'],['teachers','Our Teachers'],['memories','Memories'],['desk','Letters']]
+ shell('<main><section class="hero"><img id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div class="slide"><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.</section></main>',true)
+ music()
+ let i=0
+ async function scene(n){
+  i=(n+3)%3
+  const j=i,img=$('#campus'),photo=await api('image',{slot:10+i})
+  if(j!==i||!img.isConnected)return
+  img.src=photo.src||j+'.jpg';img.alt=photo.caption||['School campus','Before the first bell','Class notes'][j];$('#num').textContent='0'+(i+1)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.35},{opacity:1}],{duration:420})
+ }
+ $('#next').onclick=()=>scene(i+1);$('#prev').onclick=()=>scene(i-1);await scene(0)
+}
+function getRoute(){
+ const [p,q]=demo?location.hash.slice(2).split('?'):[location.pathname.slice(1),location.search]
+ route=(p||'').replace(/\.html$/,'').replace(/^index$/,'')
+ params=new URLSearchParams(q)
+}
+async function start(){
+ getRoute();closeBox();window.scrollTo(0,0)
+ if(location.protocol==='file:'&&!demo){root.innerHTML='<main class="page">'+head('Last Bell','Open the preview file','Use Last-Bell-Preview.html for the offline tour. This folder runs with Cloudflare Workers.')+'</main>';return}
+ if(ticket)route='login'
+ try{
+ ;({user,cover}=await api('start'))
+ if(!route)return await home()
+ if(route==='login'||!user)return login()
+ if(route==='admin'&&!admin())return shell(head('Restricted','Committee access only','Sign out before switching accounts.')+link('desk','Return to my desk','pill'))
+ book=await api('book');copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
+ await ({admin:studio,batch,teachers:faculty,memories,desk,contact,wall,thoughts,photos:memories,fun:wall,farewell:memories,story:memories}[route]||home)()
+ }catch(e){shell(head('Connection','We couldn’t open this page.',e.message)+action('retry','Try again'));$('#retry').onclick=start}
+}
+if(demo)window.onhashchange=start
+window.onpageshow=e=>{if(e.persisted)location.reload()}
