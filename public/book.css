@@ -451,3 +451,161 @@ header .brand{flex-shrink:0}
 #saved{margin-top:16px}.chapterNav{border-top:1px solid var(--edge);display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-top:54px;padding:24px 0;align-items:center}.chapterNav a{color:var(--gold);font-weight:bold}
 #porForm .portrait span{font-size:54px}
 
+
+/* Fifth edition • chapter furniture */
+:root{--green:#152f47;--gold:#8c2b2f;--ink:#fcfaf3}
+#viewfinder{width:100%;max-height:280px;object-fit:cover;background:#132b40;margin:12px 0;border-radius:6px}
+.qrOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gate .qrOptions button{padding:10px 5px;font-size:14px;min-height:46px}
+#gate .or{margin:6px 0 14px;font-size:13px}
+.myID{font:15px/1.6 DM;color:#162d46;background:#f5eedf;padding:14px;margin:16px 0;overflow-wrap:anywhere}
+#newTemp{font-size:18px;letter-spacing:.05em}
+#gate input,#unlock input{font-size:16px}
+#gate input:read-only:not([type=checkbox]){background:#f4f3ef}
+body:not(.adminMode) .brand small{letter-spacing:.22em}
+.front.hero{min-height:clamp(615px,81svh,975px);padding-bottom:7vh}
+.front .typeset h1{letter-spacing:-.04em}
+.front .typeset .line{max-width:28em}
+.front .imprint{display:flex;align-items:center;gap:14px;text-shadow:0 1px 6px #182839}
+.front .imprint:before{content:'';display:block;width:26px;height:32px;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%);background:#ffd894}
+.front .sceneBar{bottom:7vh}
+.front .kicker{font-size:12px}
+.front .typeset .btn{min-height:52px;letter-spacing:.015em}
+.front #down{font-size:12px}
+.front .film img{object-fit:cover}
+#page .reading h1{font-size:clamp(55px,7vw,116px);line-height:.94}
+.reading>img{display:block;aspect-ratio:2.2;object-fit:cover;margin:38px 0 10px}
+.reading>small{color:var(--sub)}
+.reading>p:first-of-type{border-left:3px solid #a53b37;padding-left:22px;font-style:italic}
+.reading details,.tribute details{background:#f4eee2;border:0;padding:18px}
+.reading summary,.tribute summary{color:var(--gold);font:700 16px DM}
+.reading blockquote{font:italic clamp(27px,4vw,48px)/1.1 var(--serif);color:var(--gold);padding:18px 0;border-block:1px solid #cfc5b0;border-left:0}
+.gloss{border-top:1px solid #c9c1b1;display:grid;grid-template-columns:1fr 2fr;gap:12px;padding:18px 0}
+.gloss dt{font-weight:700}.gloss dd{margin:0}
+.syllabus{margin-top:48px;padding:30px;background:#142e46;color:white}
+.syllabus .label{color:#ffdaa8}.syllabus h3{color:#fff;margin:12px 0 22px}
+.syllabus button{border:1px solid #fff8;border-radius:4px;margin:0 8px 10px 0}
+.syllabus button[aria-pressed=true]{background:#f6e6c6;color:#142e46}
+.syllabus output{display:block;font-size:16px}
+#page .student.note{background:none;padding:20px 0;display:grid;grid-template-columns:70px minmax(0,1fr) 20px;gap:4px 16px;text-align:left;align-items:center;border:0;border-top:1px solid var(--edge);box-shadow:none;border-radius:0}
+#page .student .portrait{grid-area:1/1/4/2;width:70px;margin:0;background:#193851}
+#page .student:nth-child(3n) .portrait{background:#823734}
+#page .student:nth-child(3n+2) .portrait{background:#2d544f}
+#page .student small{grid-area:1/2;align-self:end}
+#page .student h3{grid-area:2/2;margin:0;font:600 clamp(23px,2vw,32px)/1.1 var(--serif)}
+#page .student b{grid-area:2/3}
+#list{gap:0 36px}
+#page .student:hover h3{color:var(--gold)}
+#list .student .subject{grid-area:3/2;align-self:start;font-size:12px;color:var(--gold)}
+#page .faculty .portrait{aspect-ratio:1.1}
+#page .faculty .portrait img{object-position:50% 26%}
+#page .faculty .portrait span{text-align:center;font-size:clamp(45px,5vw,84px)}
+#page .faculty .portrait span small{display:block;font:700 10px DM;letter-spacing:.18em;text-transform:uppercase;margin-top:10px}
+#page .faculty .portrait span:before{content:'✧';font:26px Georgia;display:block}
+#page .faculty button:hover .portrait{outline:2px solid var(--gold);outline-offset:4px}
+body.adminMode header,.adminMode .adminBanner,.adminMode .subnav button.chosen{background:#162e46;color:#fff}
+.adminMode .subnav button.chosen svg{color:#f7d299}
+.adminMode .subnav button{border-radius:4px}
+.adminMode .adminBanner img{opacity:.6}
+.adminMode .adminMain h1{font-style:italic}
+.adminMode #overviewPhoto{object-position:center}
+.adminMode #issue{background:#813235;color:white}
+#gate .btn,#unlock .btn{background:#152e46}
+@media(max-width:740px){
+ .front.hero{min-height:calc(95svh - 72px);padding-bottom:22px}
+ .front .imprint{font-size:9px;letter-spacing:.07em;gap:5px;flex-wrap:wrap}
+ .front .imprint:before{width:14px;height:20px}
+ .front .imprint span{margin:0}
+ .front #down{font-size:10px;padding-right:0}
+ .front .typeset .btn{min-height:45px}
+ #page .faculty .portrait span small{font-size:8px;letter-spacing:.05em;margin-top:5px}
+ #page .faculty .portrait span:before{font-size:17px}
+ #page .faculty .portrait{aspect-ratio:4/5}
+ .syllabus{padding:20px}
+ .reading>img{aspect-ratio:1.45}
+ .gloss{grid-template-columns:1fr;gap:5px}
+}
+@media(max-width:360px){.front .imprint:before{display:none}.qrOptions{grid-template-columns:1fr}.front .imprint{letter-spacing:.04em}}
+
+
+.slot{min-width:0}.slot img{width:100%;aspect-ratio:1.45;object-fit:cover}.slot h3{font-size:26px}
+#albumGrid{margin:35px 0}#albumGrid button{text-align:left}
+@media(max-width:740px){.subnav{grid-template-columns:repeat(4,minmax(0,1fr))}.subnav button{flex-direction:column;line-height:1.15;text-align:center}}
+#infoBox summary{cursor:pointer}
+@media(max-width:740px){.front #down{padding:12px 3px 12px 14px}.front .actions{gap:0}.front .typeset .btn{padding-inline:13px}.front .typeset .line{max-width:90vw}}
+dialog[open]{animation:none}dialog:has(#gate) h2{font-size:clamp(35px,6vw,45px);line-height:1.06}
+#gate label,#unlock label{font-size:15px}#gate input:not([type=checkbox]),#unlock input:not([type=checkbox]){height:45px;margin-block:5px 12px}
+#gate .entryActions{margin:0 0 12px}#gate .or{font-weight:400;letter-spacing:.04em}
+#gate #error{margin-bottom:0}#infoBox{margin:8px 0 14px}
+#gate .qrOptions button{color:#162d46;font-weight:700;background:#f7f5ef}
+
+/* Keep management separate from the yearbook. */
+.mobileSections{display:none}
+.adminRail{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin:0 0 28px;border-block:1px solid var(--edge);padding:12px 0}
+.adminRail span{margin-right:auto;font-size:13px;letter-spacing:.05em;font-weight:700}
+.adminRail button{border:1px solid #142e4652;border-radius:5px;line-height:1.2;font-size:14px}
+#backAdmin{background:#162e46;color:white}
+#page:has(.front) .adminRail{margin:0;padding:10px var(--pad)}
+.adminMode .adminHead{align-items:flex-start}
+.adminMode .adminHead h1{font:600 clamp(34px,3.4vw,56px)/1 var(--serif);letter-spacing:-.04em}
+.adminMode .adminHead .row{justify-content:flex-end}
+.adminMode #openSite{background:#132f49;color:white}
+.adminMode #checkCover{font-size:13px;padding-inline:12px}
+.adminMode .subnav button{color:#22384c;font-size:14px;white-space:normal}
+.adminMode .subnav button.chosen{color:white}
+.adminMode .subnav button svg{flex-shrink:0}
+.adminMode .adminMain{min-width:0}
+.adminMode .adminBanner .eyebrow{color:#fff2da}
+.adminMode .adminBanner{border-radius:8px}
+.adminMode #issue,.adminMode #openSite,.adminMode #exit,.adminMode #refresh{min-height:42px}
+.adminMode #clear{color:#982d2d;text-align:left;font-size:13px}
+.adminMode .slot{border-bottom:1px solid var(--edge);padding-bottom:22px}
+.adminMode #accounts button{margin-bottom:4px}
+.adminMode #music{display:none}
+.adminMode header:after{content:"ADMIN";font-size:11px;letter-spacing:.22em;color:#f9deb7}
+.adminMode .tools{display:none}
+.adminMode .adminLayout aside{background:#fffefa}
+body.adminMode{background:#f5f4ee}
+@media(max-width:1040px){
+ .adminMode .adminLayout .subnav,.adminMode aside>.label{display:none}
+ .adminMode .mobileSections{display:flex;align-items:center;gap:14px;margin:0;font-weight:600}
+ .mobileSections select{margin:0;flex:1;min-width:0;padding:10px;font-size:16px}
+ .adminMode .adminLayout aside{padding:12px 5%}
+ .adminMode .adminHead .row{justify-content:flex-start;gap:6px}
+ .adminMode .adminHead .row button{padding:8px 12px;font-size:14px}
+ .adminMode #checkCover{order:4;padding:6px 0;border:none;text-decoration:underline;min-height:32px}
+ .adminMode .adminHead .label{display:none}
+ .adminMode .adminHead{margin-bottom:18px;gap:10px}
+ .adminMode .adminHead h1{margin:0}
+ .adminMode #accounts{max-height:245px}
+ .adminMode .adminMain{padding-top:22px}
+}
+@media(max-width:575px){
+ .adminRail{flex-wrap:wrap;gap:5px;justify-content:space-between}
+ .adminRail span{display:none}
+ .adminRail button{font-size:13px;min-height:42px}
+ .adminMode .adminHead .row{width:100%}
+ .adminMode .adminHead .row button{padding:8px 10px;font-size:13px}
+ .adminMode #exit{margin-left:auto}
+ .adminMode #checkCover{display:block;width:100%;text-align:left}
+ .adminMode #porForm .duo{display:block}
+ .adminMode .adminHead h1{font-size:34px}
+}
+
+#connected{font-size:14px;color:#25503e;margin-top:16px}
+#connected:before{content:"";display:inline-block;background:#2e7358;border-radius:50%;width:8px;height:8px;margin-right:10px}
+.editBridge{margin-bottom:18px}
+.adminMode #editor details{margin:0 0 12px;border:1px solid #d8d9d5;padding:15px 18px;background:#fff;border-radius:6px}
+.adminMode #editor summary{font:600 16px/1.45 DM;cursor:pointer}
+.adminMode #editor details[open] summary{color:#852f2d}
+.adminMode #editor .actions{position:sticky;bottom:0;background:#f5f4ee;padding-block:14px;z-index:1}
+.adminMode #editor img{height:95px;object-fit:cover}
+@media(max-width:440px){.adminRail button{font-size:12px;padding-inline:7px}.adminMode #editor .actions{gap:6px}.adminMode #editor .actions button{font-size:13px;padding:10px}.adminMode .adminHead .row button{padding-inline:8px;font-size:12px}}
+/* In site view the return action lives in the editor toolbar. */
+body:has(.adminRail) header #desk{display:none}
+.adminRail{background:#f5f2e8}
+main:not(:has(.front)) .adminRail{background:none}
+@media(max-width:740px){
+ #page:has(.adminRail) .front{min-height:calc(95svh - 135px)}
+ .adminRail button{border-radius:4px}
+}
