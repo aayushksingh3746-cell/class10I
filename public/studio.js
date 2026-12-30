@@ -1,4 +1,4 @@
-const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teachers','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact']}
+const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teacher reports','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact']}
 async function studio(){
  const tab=Object.hasOwn(sections,params.get('tab'))?params.get('tab'):'overview'
  const entries=Object.entries(sections)
@@ -9,13 +9,13 @@ async function studio(){
  $('#manage').onchange=e=>location.assign(go(jump(e.target.value)))
  const tools=$('#tools')
  if(tab==='overview'){
-  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Update a portrait or story','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div>'
+  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div>'
  }else if(tab==='inbox'){
   const rows=await api('inbox')
   tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p></article>').join('')||'No messages yet.'
  }else if(tab==='passes')await passes(tools)
  else{
-  const sets={home:['Campus','Classroom','Notebook'],faculty:teachers.map(t=>t.name),album:captions}
+  const sets={home:['Campus','Everyone in frame','The other side'],faculty:teachers.map(t=>t.name),album:scenes.map(a=>a[0])}
   let seq=0
   tools.innerHTML=(tab==='links'?'':'<label>Choose a '+({home:'cover slide',faculty:'teacher',album:'gallery slot'})[tab]+'<select id="which">'+sets[tab].map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(s)+'</option>').join('')+'</select></label>')+'<div class="stack" id="fields"></div>'
   async function show(i){
@@ -24,10 +24,10 @@ async function studio(){
    const area=$('#fields');area.innerHTML='Loading…'
    const img=slot?await api('image',{slot}):null
    if(seq!==n)return
-   const fallback=tab==='faculty'?'':i+'.jpg'
-   area.innerHTML=(slot?'<article class="card stack"><h3>'+esc(sets[tab][i])+'</h3><img id="shot" alt="Selected photo" '+(img.src||fallback?'src="'+esc(img.src||fallback)+'"':'hidden')+'><label>Choose a photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>'+(tab==='home'?'<label class="row"><input type="checkbox" id="pub" '+(img.access==='public'?'checked':'')+'>Visible to everyone on the homepage</label><small>When off, visitors see the default image.</small>':'<small>Visible to signed-in members only.</small>')+'<label class="row"><input type="checkbox" id="consent">I have permission to share this photo</label><div class="row">'+action('upload','Save photo')+(img.src?action('restore','Restore default','link'):'')+'</div></article>':'')+'<div class="stack" id="forms"></div>'
+   const fallback=tab==='home'&&i===0?'0.jpg':''
+   area.innerHTML=(slot?'<article class="card stack"><h3>'+esc(sets[tab][i])+'</h3><img id="shot" alt="Selected photo" '+(img.src||fallback?'src="'+esc(img.src||fallback)+'"':'hidden')+'><label>Choose a photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>'+(tab==='home'?'<label class="row"><input type="checkbox" id="pub" '+(img.access==='public'?'checked':'')+'>Visible to everyone on the homepage</label><small>When off, the uploaded photo is only visible after sign-in. Restoring the default makes the original public again.</small>':'<small>Visible to signed-in members only.</small>')+'<label class="row"><input type="checkbox" id="consent">I have permission to share this photo</label><div class="row">'+action('upload','Save photo')+(img.src&&!img.original?action('restore','Restore default','link'):'')+'</div></article>':'')+'<div class="stack" id="forms"></div>'
    if(slot){
-    let src=img.src||''
+    let src=img.src==='0.jpg'?'':img.src||''
     $('#file').onchange=async e=>{
      const f=e.target.files[0],b=$('#upload'),shot=$('#shot')
      if(!f)return
@@ -60,12 +60,21 @@ async function studio(){
     editor(2,'Public homepage',[['title','Class title','Class 10 I','text',20],['tag','Batch label','Batch of 2026–27','text',48],['intro','School line','Army Public School, L.B.S. Marg, Lucknow','area',150]])
     editor(3,'Members only',[['notice','Class announcement','','area']])
    }
-   if(tab==='faculty')editor(3,'Teacher tribute',[['quote'+i,'Catchphrase',lessons[i][1],'area'],['memory'+i,'Our memory',lessons[i][2],'area']])
-   if(tab==='album')editor(3,'Memory page',[['photo'+i,'Photo caption',captions[i]],...awards.map((a,j)=>['award'+j,'Award '+(j+1),a]),['letter','Farewell letter',farewell,'area',2600]])
+   if(tab==='faculty'){
+    editor(3,'Report card · '+esc(teachers[i].name),[...reportFields(i),['quote'+i,'Catchphrase',lessons[i][1],'area'],['memory'+i,'Our memory',lessons[i][2],'area']])
+    const f=$('#form3')
+    f.insertAdjacentHTML('beforeend','<details open><summary>Report preview</summary><div id="paper"></div></details>')
+    f.oninput=()=>$('#paper').innerHTML=report(i,teachers[i],Object.fromEntries(new FormData(f)))
+    f.oninput()
+    $('.studio section .bar a').href=go('teachers?teacher='+i)
+   }
+   if(tab==='album')editor(3,'Memory page',[['photo'+i,'Scene title',scenes[i][0]],['heading'+i,'Handwritten line',scenes[i][1]],['scene'+i,'Short story',scenes[i][2],'area'],...awards.map((a,j)=>['award'+j,'Award '+(j+1),a]),['letter','Farewell letter',farewell,'area',2600]])
    if(tab==='links')editor(1,'Members only',[['email','Committee email','','email'],['group','Group invitation','','url'],['photos','Photo submissions','','url'],['album','Full album','','url']])
   }
   if($('#which'))$('#which').onchange=e=>show(Number(e.target.value))
-  await show(0)
+  const initial=tab==='faculty'?Math.min(teachers.length-1,Math.max(0,parseInt(params.get('teacher'))||0)):0
+  if($('#which'))$('#which').value=initial
+  await show(initial)
  }
 }
 async function passes(el){

@@ -1,0 +1,59 @@
+const rubrics=[
+ ['Knowing when we need a pep talk','Reading our answers without giving up','Making 44 kids feel understood','Ma’am, even after the worst paper, you called us “mere bacche”. That’s the part we’re taking with us.'],
+ ['Questions that follow us home','Dropping in from 10 H','Staffroom friendship','One visit and we were back at the last line of Bholi, trying to work it out together.'],
+ ['Spotting creative answers','Comic timing','Giving us a second try','Sir, we finally understand. “Kuch bhi” still has to be from the chapter.'],
+ ['Predicting test-day attendance','Turning revision into a quiz','Remembering our study hours','Sir, you knew who was missing before you opened the register. We owe you a full house for one quiz.'],
+ ['Spotting a bottle from the board','Getting us to draw mind maps','Making geography stick','Ma’am, we can still hear “Paani neeche rakho” every time a bottle lands on a desk.'],
+ ['Finding just the right PYQ','Making us underline keywords','Clearing last-minute doubts','Sir, somewhere between “kal copy” and that last PYQ, Chemistry started making sense.'],
+ ['Making Physics feel like games','Hosting Werewolf','Keeping hope alive with “agli baar”','Sir, for one period even the quietest bench had an argument ready. Thank you for Werewolf.'],
+ ['Explaining the Confusion Matrix','Making Bag of Words memorable','Taking our questions seriously','Sir, if we made a Bag of Words for 10 I, “Sir”, “games” and “please” would be right on top.'],
+ ['Giving every idea a hearing','Making room for a sales pitch','Getting us to speak up','Ma’am, if the Marketing half ever needs a product to pitch, we’ve got one. One extra games period.']
+]
+const defaultMarks=['A+','10/10','∞']
+const reportFields=i=>rubrics[i].slice(0,3).flatMap((r,j)=>[['skill'+i+j,'Criterion '+(j+1),r,'text',75],['mark'+i+j,'Grade '+(j+1),defaultMarks[j],'text',14]]).concat([['remark'+i,'Class remarks',rubrics[i][3],'area',450],['signed'+i,'Signed by','Class 10 I','text',60]])
+const illustration=(type)=>'<div class="sketch '+type+'"><img src="art.png" alt=""></div>'
+const spread=(type,k,title,desc)=>'<div class="spread"><div>'+tag(k)+'<h1>'+title+'</h1><p>'+esc(desc)+'</p></div>'+illustration(type)+'</div>'
+function report(i,p,values){
+ const val=(k,d)=>esc(values[k+i]||d)
+ return '<div class="record"><div class="recordtop"><b>Student report on teaching</b><span>2026–27 &nbsp; / &nbsp; 0'+(i+1)+'</span></div><div class="subject">'+tag(lessons[i][0])+'<h2>'+esc(p.name)+'</h2></div><table><thead><tr><th>What we noticed</th><th>Grade</th></tr></thead><tbody>'+rubrics[i].slice(0,3).map((s,j)=>'<tr><td>'+esc(values['skill'+i+j]||s)+'</td><td>'+esc(values['mark'+i+j]||defaultMarks[j])+'</td></tr>').join('')+'</tbody></table><div class="remarks">'+tag('Remarks from the class')+'<p class="written">'+val('remark',rubrics[i][3])+'</p></div><div class="signoff"><span>Signed with love,</span><strong>'+val('signed','Class 10 I')+'</strong></div></div>'
+}
+async function faculty(){
+ let index=Math.min(teachers.length-1,Math.max(0,Number.parseInt(params.get('teacher'))||0))
+ shell(spread('deskart','Chapter 02 · Faculty','This time, <em>we grade.</em>','Nine teachers. Forty-four examiners. Full marks for putting up with us.')+'<div class="switcher"><button class="round plain" id="prevTeacher" aria-label="Previous teacher">'+icon('back')+'</button><select aria-label="Choose teacher" id="tchoice">'+teachers.map((p,i)=>'<option value="'+i+'">0'+(i+1)+' · '+esc(p.name)+'</option>').join('')+'</select><button class="round plain" id="nextTeacher" aria-label="Next teacher">'+icon('arrow')+'</button><button id="print" class="link">Print report</button></div><div id="report" aria-live="polite"></div><div id="teacherLetter"></div><div class="facultyIndex">'+tag('Faculty register · select a teacher')+'<div id="staff"></div></div><p class="muted">A farewell tribute from Class 10 I. For fun only. &nbsp; · &nbsp; The Trivedi Trio — Ajay Sir, Himanshu Sir &amp; Abhishek Sir.</p>')
+ if(!teachers.length){$('#report').textContent='No teachers added yet.';return}
+ const photos={}
+ $('#staff').innerHTML=teachers.map((p,i)=>'<button data-staff="'+i+'"><span class="avatar">'+initials(p.name)+'</span><b>'+esc(p.name)+'</b><small>'+esc(lessons[i][0])+'</small></button>').join('')
+ function portrait(i){
+ const el=$('#face'+i)
+ if(el&&photos[i])el.innerHTML='<img alt="'+esc(teachers[i].name)+'" src="'+esc(photos[i])+'">'
+ }
+ function select(i){
+ index=(i+teachers.length)%teachers.length;i=index
+ const p=teachers[i]
+ $('#tchoice').value=i
+ $('#report').innerHTML='<article class="folio"><div class="teacherSide"><div class="staffphoto" id="face'+i+'"><span>'+initials(p.name)+'</span></div><blockquote>“'+esc(copy['quote'+i]||lessons[i][1])+'”</blockquote><p>'+esc(copy['memory'+i]||lessons[i][2])+'</p></div>'+report(i,p,copy)+'</article>'
+ portrait(i)
+ $('#teacherLetter').innerHTML=(notesFor(p.id)||'')+(admin()?link('admin?tab=faculty&teacher='+i,'Edit this report →','link'):'')
+  if(user.id.startsWith('stu_')){
+   $('#teacherLetter').insertAdjacentHTML('beforeend',action('suggest','Suggest a remark for this report','pill plain'))
+   $('#suggest').onclick=()=>{
+    popup(tag('For the committee')+'<h3>'+esc(p.name)+'</h3><p>Share a line or a funny grade. The committee will see your name and choose what to publish.</p><form class="form" id="suggestion">'+field('text','My suggestion','','area',450)+submit('Send to committee')+'</form>')
+    form('#suggestion',async d=>{
+     if(!d.text.trim())throw Error('Write a suggestion first.')
+     await api('message',{value:'Report card · '+p.name+' ('+p.id+')\n'+d.text.trim()})
+     closeBox();notify('Sent to the committee')
+    })
+   }
+  }
+ all('[data-staff]').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+ }
+ $('#prevTeacher').onclick=()=>select(index-1);$('#nextTeacher').onclick=()=>select(index+1)
+ $('#tchoice').onchange=e=>select(+e.target.value)
+ $('#print').onclick=()=>window.print()
+ all('[data-staff]').forEach(b=>b.onclick=()=>{select(+b.dataset.staff);$('.switcher').scrollIntoView({block:'start'})})
+ select(index)
+ await Promise.all(all('[data-staff]').map(async(b,i)=>{
+ const photo=await api('image',{slot:21+i})
+ if(photo.src&&b.isConnected){photos[i]=photo.src;b.querySelector('.avatar').outerHTML='<img class="avatar" alt="" src="'+esc(photo.src)+'">';portrait(i)}
+ }))
+}

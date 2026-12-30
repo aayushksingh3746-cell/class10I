@@ -58,17 +58,31 @@ function music(){
 }
 async function home(){
  const cards=[['batch','Our Class'],['teachers','Our Teachers'],['memories','Memories'],['desk','Letters']]
- shell('<main><section class="hero"><img id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div class="slide"><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.</section></main>',true)
+ shell('<main><section class="hero"><img id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.</section></main>',true)
  music()
- let i=0
- async function scene(n){
-  i=(n+3)%3
-  const j=i,img=$('#campus'),photo=await api('image',{slot:10+i})
-  if(j!==i||!img.isConnected)return
-  img.src=photo.src||j+'.jpg';img.alt=photo.caption||['School campus','Before the first bell','Class notes'][j];$('#num').textContent='0'+(i+1)
+ const hero=$('.hero'), img=$('#campus')
+ const data=await Promise.all([10,11,12].map(slot=>api('image',{slot})))
+ if(!hero.isConnected)return
+ const slides=data.flatMap((v,i)=>v.src||!i?[{src:v.src||'0.jpg',caption:v.caption||['APS Lucknow campus','Everyone in the frame','The other side of the ride'][i]}]:[])
+ const strip=$('#contactSheet')
+ strip.innerHTML=slides.map((photo,j)=>'<button aria-label="'+esc(photo.caption)+'"><img src="'+esc(photo.src)+'" alt=""></button>').join('')
+ strip.hidden=$('.slide').hidden=slides.length===1
+ let pos=0
+ function show(n){
+  pos=(n+slides.length)%slides.length
+  const slide=slides[pos]
+  img.src=slide.src;img.alt=slide.caption
+  hero.classList.toggle('ride',pos!==0)
+  $('#num').textContent='0'+(pos+1);$('.slide b').textContent=' / 0'+slides.length
+  all('#contactSheet button').forEach((b,j)=>b.setAttribute('aria-pressed',pos===j))
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.35},{opacity:1}],{duration:420})
  }
- $('#next').onclick=()=>scene(i+1);$('#prev').onclick=()=>scene(i-1);await scene(0)
+ all('#contactSheet button').forEach((b,j)=>b.onclick=()=>show(j))
+ $('#next').onclick=()=>show(pos+1);$('#prev').onclick=()=>show(pos-1)
+ let point
+ hero.ontouchstart=e=>point=e.touches[0]
+ hero.ontouchend=e=>{if(!point)return;const last=e.changedTouches[0],dx=last.clientX-point.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(last.clientY-point.clientY))show(pos+(dx<0?1:-1));point=null}
+ show(0)
 }
 function getRoute(){
  const [p,q]=demo?location.hash.slice(2).split('?'):[location.pathname.slice(1),location.search]

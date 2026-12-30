@@ -17,9 +17,9 @@ const search='<input type="search" class="search" id="find" aria-label="Search m
 const matches=(p,q)=>[p.name,p.id,p.profile.nick,p.roll].join(' ').toLowerCase().includes(q)
 const profileFields={nick:'Nickname',quote:'My quote',likely:'Most likely to',memory:'Favourite memory',thought:'My thoughts'}
 function batch(){
- shell(head('Chapter 01 · '+students.length+' students','Our class','AI and Marketing, together by the stairs. Open a name to read their page.')+'<div class="bar">'+search+link('thoughts','Read class thoughts →','link')+'</div><div class="grid" id="list"></div>')
+ shell('<div class="register">'+tag('Chapter 01 · The class register')+'<h1>Our class<span> '+students.length+' voices</span></h1><p>AI &amp; Marketing · Last corner by the stairs, second floor.</p></div>'+'<div class="bar">'+search+link('thoughts','Read class thoughts →','link')+'</div><div class="registerList" id="list"></div>')
  filter('#find',q=>{
-  $('#list').innerHTML=students.filter(p=>matches(p,q)).map(p=>'<button class="card profile" data-person="'+p.id+'"><span class="avatar">'+initials(p.name)+'</span><h3>'+esc(p.name)+'</h3><small>'+esc(p.profile.nick||p.profile.elective||'Class 10 I')+'</small></button>').join('')||'No matches.'
+  $('#list').innerHTML=students.filter(p=>matches(p,q)).map(p=>'<button class="profile" data-person="'+p.id+'"><span class="avatar">'+initials(p.name)+'</span><div><h3>'+esc(p.name)+'</h3><small>'+esc(p.profile.nick||p.profile.elective||p.profile.quote||'')+'</small></div>'+icon('up')+'</button>').join('')||'No matches.'
   all('[data-person]').forEach(b=>b.onclick=async()=>{
    const p=students.find(a=>a.id===b.dataset.person)
    popup('<div id="face"></div>'+tag('Class 10 I')+'<h2>'+esc(p.name)+'</h2>'+Object.entries(profileFields).map(([k,l])=>p.profile[k]?tag(l)+'<p class="written">'+esc(p.profile[k])+'</p>':'').join('')+(!p.profile.memory&&!p.profile.thought?'<p>Still saving a space for their story.</p>':'')+(user.id===p.id?link('desk','Edit my page','pill'):''))
@@ -31,10 +31,6 @@ function batch(){
 function thoughts(){
  const posts=students.filter(p=>p.profile.thought)
  shell('<div class="sheet stack">'+head('Our class · In their words','Class thoughts')+link('batch','← All classmates','link')+(posts.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><p class="written">'+esc(p.profile.thought)+'</p></article>').join('')||'<p>No thoughts published yet. Add yours from My desk.</p>')+'</div>')
-}
-async function faculty(){
- shell(head('Chapter 02 · Nine teachers','The legends who survived us','Ajay Sir, Himanshu Sir and Abhishek Sir. Three subjects, one Trivedi Trio.')+'<div class="grid">'+teachers.map((p,i)=>'<article class="card"><div id="face'+i+'"><span class="avatar">'+initials(p.name)+'</span></div>'+tag(lessons[i][0])+'<h3>'+esc(p.name)+'</h3><blockquote>'+esc(copy['quote'+i]||lessons[i][1])+'</blockquote><p>'+esc(copy['memory'+i]||lessons[i][2])+'</p>'+notesFor(p.id)+'</article>').join('')+'</div>')
- await Promise.all(teachers.map(async(p,i)=>{const el=$('#face'+i),photo=await api('image',{slot:21+i});if(photo.src)el.innerHTML='<img class="picture portrait" src="'+esc(photo.src)+'" alt="'+esc(p.name)+'">'}))
 }
 function desk(){
  if(admin())return shell(head('Chapter 04','Batch letters','Only published class letters appear here.')+link('admin','Open admin','pill')+teachers.map(p=>notesFor(p.id)?'<h3>'+esc(p.name)+'</h3>'+notesFor(p.id):'').join(''))
@@ -63,13 +59,6 @@ const captions=['Before assembly','The last bench','One more revision','Group pr
 const awards=['Best attendance forecast · Ritesh Sir’s test calendar','Longest negotiation · One games period','Best plot twist · Werewolf in Physics']
 const farewell='Kal se second floor pe seedhiyan chadh ke last corner tak jaana zaroori nahi hoga. Phir bhi, agar kabhi school aaye, pehle wahin chalenge. Tum sab milna.'
 const external=(key,label)=>/^https:\/\//.test(book.links[key])?'<a class="pill plain" target="_blank" rel="noopener noreferrer" href="'+esc(book.links[key])+'">'+label+' ↗</a>':''
-async function memories(){
- shell(head('Chapter 03 · Caught on camera','Our memories',copy.notice)+'<div class="row">'+link('wall','Sign my shirt →','pill')+external('album','Download originals')+'</div><br><div class="grid gallery">'+captions.map((v,i)=>'<button data-pic="'+i+'"><img loading="lazy" src="'+i+'.jpg" alt="">'+esc(copy['photo'+i]||v)+'</button>').join('')+'</div><br><br><h2>Class awards</h2><div class="grid">'+awards.map((a,i)=>'<div class="card">'+tag('Award 0'+(i+1))+'<h3>'+esc(copy['award'+i]||a)+'</h3></div>').join('')+'</div><br><div class="end">'+tag('One last thing')+'<h3 class="written">'+esc(copy.letter||farewell)+'</h3></div>')
- await Promise.all(all('[data-pic]').map(async(b,i)=>{
- b.onclick=()=>popup('<img src="'+esc(b.querySelector('img').src)+'" alt=""><p>'+esc(b.textContent)+'</p>',true)
- const r=await api('image',{slot:30+i});if(r.src)b.querySelector('img').src=r.src
- }))
-}
 async function wall(){
  shell('<div class="sheet stack">'+head('Memories','Sign my shirt','Pick a marker and leave one signature for the batch. Saving replaces your last signature.')+'<div class="drawer"><canvas width="760" height="440"></canvas></div><div class="row"><label>Marker<input type="color" value="#892e2b"></label>'+action('clear','Clear','pill plain')+action('pin','Save signature')+action('erase','Remove mine','link')+'</div><div id="wall" class="grid"></div></div>')
  const c=$('canvas'),ctx=c.getContext('2d');let down=false,ink=false
