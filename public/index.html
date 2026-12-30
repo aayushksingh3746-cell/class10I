@@ -289,15 +289,57 @@ body:has(dialog[open]){overflow:hidden}
 #page .pair .hand svg{display:block}
 @media(max-width:970px){#page .pair .hand svg{display:none}}
 @media(min-width:741px){.art .scribble{bottom:3%}}
-</style></head><body>
-<header><a href="#home" class="brand"><svg width="36" height="40" viewBox="0 0 40 44" fill="none" stroke="#19345a" stroke-width="2" transform="rotate(-8)"><rect x="6" y="3" width="29" height="37" rx="3" fill="#f39a81"/><path d="M11 3v37M2 10h7M2 17h7M2 24h7M2 31h7"/><path fill="#fff" d="M16 10h14v12H16z"/><path d="M18 15h10m-10 3h7"/></svg>10 I Diaries</a>
+
+:root{--blue:#173845;--red:#9f3b39}
+.brand{letter-spacing:-.6px}
+.school{font:700 12px/1.5 "DM Sans",sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#fff8e5;background:#173845;padding:9px 5%;text-align:center;border-bottom:3px solid #d8af73}
+.school span{color:#ffcf81;margin-right:20px}
+.leaf .intro{white-space:pre-line;overflow-wrap:anywhere}
+.art .scribble{width:88%;right:6%;font-size:clamp(18px,1.8vw,25px)}
+.art .big span{overflow-wrap:anywhere}
+.leaf .sub{overflow-wrap:anywhere}
+.topbar{justify-content:flex-end}.topbar .flag{margin-right:auto}
+.meters,.passGrid,.subnav{display:grid;gap:16px;margin:24px 0}
+.meters{grid-template-columns:repeat(3,1fr)}
+.meters div{background:#e2ece4;padding:18px;border-radius:9px;font-size:15px}
+.meters div:nth-child(2){background:#f8e8c7}
+.meters div:last-child{background:#f3ded3}
+.meters b{font:var(--hand);font-size:40px;display:block}
+.passGrid{grid-template-columns:1.1fr 1fr;align-items:start;gap:30px}
+.subnav{grid-template-columns:repeat(4,1fr)}
+#accounts{max-height:420px;overflow:auto;overscroll-behavior:contain}
+#accounts button{display:flex;gap:6px;justify-content:space-between;text-align:left;align-items:center;width:100%;padding:13px;border-bottom:1px dashed #bfb7aa;flex-wrap:wrap}
+#accounts button:hover,#accounts .selected{background:#fce6af}
+#accounts small{font-weight:400}
+#selected,#settings{transform:none;background:#fffef9;border-top:4px solid #c99953}
+#workspace{min-height:370px}
+#workspace details{border-bottom:1px solid #d8cfba}
+#editor textarea{min-height:0}
+#editor .duo{margin:12px 0}
+#workspace article{margin-bottom:18px;transform:none}
+#page .letter{background:#fff5d4;padding:23px;margin-top:24px;border-left:4px solid #cfa055}
+#page .letter p{white-space:pre-line;max-width:60ch}
+#page .notice{background:#173845;color:#fff8e5;padding:17px 22px;border-radius:8px;margin-bottom:22px;white-space:pre-line}
+#page .notice b{color:#ffd082}
+#adminLogin{text-decoration:underline}
+@media(max-width:800px){
+.school{font-size:10px;letter-spacing:.05em}.school span{display:block;margin:0}
+.passGrid{grid-template-columns:1fr}.subnav{grid-template-columns:1fr 1fr;gap:8px}
+.subnav button{font-size:14px;padding:10px 4px}.meters{gap:6px}.meters div{padding:11px 7px;font-size:12px}.meters b{font-size:24px}
+#accounts{max-height:225px}.topbar{gap:5px}.topbar .flag{font-size:11px}
+#page .passGrid>*{min-width:0}.art .scribble{font-size:18px}
+}
+@media(max-width:390px){.art .scribble{bottom:-6%}.topbar .flag{width:100%;margin-bottom:12px}}
+
+body #menu[hidden]{display:none!important} .art .big span,.art .scribble{overflow-wrap:anywhere}</style></head><body>
+<header><a href="#home" class="brand"><svg width="36" height="40" viewBox="0 0 40 44" fill="none" stroke="#19345a" stroke-width="2" transform="rotate(-8)"><rect x="6" y="3" width="29" height="37" rx="3" fill="#f39a81"/><path d="M11 3v37M2 10h7M2 17h7M2 24h7M2 31h7"/><path fill="#fff" d="M16 10h14v12H16z"/><path d="M18 15h10m-10 3h7"/></svg>APSian Diaries</a>
 <button id="menu" type="button" aria-controls="mainNav" aria-label="Menu" aria-expanded="false">☰</button>
 <nav id="mainNav"><a href="#home">Cover</a><a href="#teachers">Teachers</a><a href="#batch">Slam Book</a><a href="#photos">Gallery</a><a href="#fun">Fun Zone</a><a href="#contact">Contact</a></nav>
-<button class="outline" id="desk">Batch login ↗</button></header>
-<div id="warning" hidden>Demo mode · No private access or online delivery. Use sample text only.</div>
-<main id="page"></main>
+<button class="outline" id="desk">Batch login ↗</button></header><div class="school"><span>We are APSians</span>Army Public School, L.B.S. Marg, Lucknow</div>
+<div id="warning" hidden>Preview only · No online delivery. Try Committee sign-in in the footer.</div>
+<script src="pass.js"></script><main id="page"></main>
 <footer><svg viewBox="0 0 150 70" width="135" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M3 53Q54 73 51 43C48 15 16 48 43 56Q70 65 92 35" stroke-dasharray="5 5"/><path d="M78 24L145 4L119 54L108 34L95 46L96 31Z" fill="#dceafa"/><path d="M96 31L145 4L108 34"/></svg><div class="hand">Made at 2 AM with chai &amp; exam panic — Class 10 I ♡</div>
-<small>© Class 10 I Farewell Committee · Keep our pages within the batch. Ask before sharing photos. <a href="#contact">Request a correction</a></small></footer>
+<small>© Class 10 I Farewell Committee · Keep our pages within the batch. Ask before sharing photos. <a href="#contact">Request a correction</a></small><br><button id="adminLogin">Committee sign-in</button></footer>
 <button id="music" aria-label="Play or pause Last Bell" aria-pressed="false"><svg width="46" height="32" viewBox="0 0 46 32" stroke="currentColor" stroke-width="2" fill="#f9cb79"><rect x="1" y="1" width="44" height="30" rx="3"/><rect x="5" y="6" width="36" height="14" fill="#fff"/><circle cx="13" cy="13" r="4"/><circle cx="33" cy="13" r="4"/><path d="M10 31l3-7h20l3 7M19 13h8"/></svg><span>Last Bell</span><b>▶︎</b></button>
 <audio id="track" src="bell.mp3" loop preload="none"></audio>
 <dialog id="modal"><button id="close" type="button" aria-label="Close">×</button><div id="inside"></div></dialog><div id="toast" role="status" hidden></div>
@@ -308,14 +350,14 @@ const SAMPLE=null;
 const $=id=>document.getElementById(id), page=$('page'),modal=$('modal'),inside=$('inside');
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const staff=[
-["Shonali Saha Ma’am","English · Class Teacher","The moment Ma’am opened the attendance register and suddenly all 44 of us knew how to whisper.","Who is still saying ‘present’ for their friend?"],
-["Shubhum Tiwari Sir","Staffroom bestie","Shonali Ma’am’s best friend, and the sweetest person to run into after a rough paper.","Paper kaisa gaya? Sach wala answer dena."],
-["Ajay Trivedi Sir","Hindi","Two pages of bhavarth later, the poet’s feelings were clearer than our own.","Sandarbh bhi likhna hai, beta!","ruled"],
-["Ritesh Tiwari Sir","Maths","One tiny giggle. Then eye contact with the next bench. Phir poori row gayi.","Hee hee hee… hasi aa rahi hai?","graph"],
-["Shalini Sinha Ma’am","Social Science","The map was blank. So were we. Someone behind us whispered ‘thoda left’.","Left of what, exactly?","ruled"],
-["Naveen Singh Sir","Chemistry","That one last-minute coefficient that finally balanced the equation. Pure sukoon.","Atoms gino, guesses nahi.","lab"],
-["Himanshu Trivedi Sir","Physics","The ray diagram was perfect until somebody asked which side was negative.","Sign convention yaad hai?","graph"],
-["Abhishek Trivedi Sir","AI","We all became IT experts the minute the projector stopped working.","Ek baar run karke dikhao.","lab"]];
+["Teacher 1","English · Class Teacher","The moment Ma’am opened the attendance register and suddenly all 44 of us knew how to whisper.","Who is still saying ‘present’ for their friend?"],
+["Teacher 2","Staffroom bestie","Our class teacher’s best friend, and the sweetest person to run into after a rough paper.","Paper kaisa gaya? Sach wala answer dena."],
+["Teacher 3","Hindi","Two pages of bhavarth later, the poet’s feelings were clearer than our own.","Sandarbh bhi likhna hai, beta!","ruled"],
+["Teacher 4","Maths","One tiny giggle. Then eye contact with the next bench. Phir poori row gayi.","Hee hee hee… hasi aa rahi hai?","graph"],
+["Teacher 5","Social Science","The map was blank. So were we. Someone behind us whispered ‘thoda left’.","Left of what, exactly?","ruled"],
+["Teacher 6","Chemistry","That one last-minute coefficient that finally balanced the equation. Pure sukoon.","Atoms gino, guesses nahi.","lab"],
+["Teacher 7","Physics","The ray diagram was perfect until somebody asked which side was negative.","Sign convention yaad hai?","graph"],
+["Teacher 8","AI","We all became IT experts the minute the projector stopped working.","Ek baar run karke dikhao.","lab"]];
 const teacher=id=>staff[Number(id.slice(2))-1]?.[0]||'Teacher';
 const captions=['One more photo, please!','Last bench, first love','Kal se pakka padhai','Group study. Allegedly.','Same gang, different plans','The syllabus won.'];
 let choices={},state,token='',route,timeout,epoch=0;
@@ -341,9 +383,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('header')&&document.q
 $('menu').onclick=()=>$('menu').setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'));
 $('music').onclick=async()=>{const t=$('track');try{if(t.paused)await t.play();else t.pause();$('music').setAttribute('aria-pressed',String(!t.paused));$('music').querySelector('b').textContent=t.paused?'▶︎':'Ⅱ'}catch{tell('Keep bell.mp3 beside index.html to play the tape.')}};
 async function request(args,key=token){
- const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:key,...args}),cache:'no-store',signal:AbortSignal.timeout(20000)});
+ const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:key,proof,...args}),cache:'no-store',signal:AbortSignal.timeout(20000)});
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Login unavailable. Check the Pages Functions deployment.');
- if(!r.ok){const data=await r.json().catch(()=>({}));throw Error(data.message||'Check Cloudflare Pages Functions.')}
+ if(!r.ok){if(r.status===403&&state&&key===token)logout();const data=await r.json().catch(()=>({}));throw Error(data.message||'Check Cloudflare Pages Functions.')}
  return r.json()
 }
 const isTeacher=()=>state?.me.startsWith('t_');
@@ -364,39 +406,43 @@ function login(next='desk'){
  gate.onsubmit=async e=>{e.preventDefault();let key=scanned||gate.code.value.trim(),id=qr?'':gate.ident.value.trim().toLowerCase().replace(/^0+(?=\d)/,'');
  if(!qr&&(!id||!key)){$('error').textContent='Enter both your ID and your code.';return}
  gate.querySelectorAll('button').forEach(b=>b.disabled=true);
- try{let data=await request({identity_input:id},key);if(!modal.open||!gate.isConnected)return;scanned='';token=key;state=data;modal.close();go(state.me==='admin'?'desk':next)}
+ try{await unlock(key,id,next,gate)}
  catch(err){if(gate.isConnected){$('error').textContent=err.message;gate.querySelectorAll('button').forEach(b=>b.disabled=false)}}}
 }
 $('desk').onclick=()=>state?go('desk'):login();
-function logout(){choices={};epoch++;token=scanned='';state=null;modal.close();go('home')}
+function logout(){proof='';section='passes';picked='';choices={};epoch++;token=scanned='';state=null;applyContent();modal.close();go('home')}
 async function save(btn,args,done){
  const version=epoch;btn.disabled=true;
  try{
  if(DEMO){
+ if(args.op==='eraseNote')state.notes=state.notes.filter(n=>n.target!==args.dest);
+ if(args.op==='publish')state.content=args.details;
+ if(args.op==='links')state.links=args.details;
+ if(args.op==='revoke')state.accounts.find(a=>a.id===args.dest).active=false;
  if(args.op==='note'){state.notes=state.notes.filter(n=>n.target!==args.dest);state.notes.push({author:state.me,target:args.dest,body:args.msg,published:args.pub})}
  if(args.op==='profile')person(state.me).profile=args.details;
  if(args.op==='sign')state.signs=args.msg?[{name:'Your preview',src:args.msg}]:[];
- }else{const data=await request(args);if(version!==epoch)return;if(!data.signs&&state.signs)data.signs=state.signs;state=data}
+ }else{const data=await request(args);if(version!==epoch)return;if(!data.signs&&state.signs)data.signs=state.signs;state=data;applyContent()}
  if(btn.isConnected)done()
  }catch(e){if(modal.open&&$('formError'))$('formError').textContent=e.message;else tell(e.message)}finally{btn.disabled=false}
 }
 function cover(){
- page.innerHTML=`<section class="cover"><div class="rings" aria-hidden="true">${'<i></i>'.repeat(10)}</div><span class="folio">01</span><div class="leaf"><svg class="plane" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 53Q54 73 51 43C48 15 16 48 43 56Q70 65 92 35" stroke-dasharray="5 5"/><path d="M78 24L145 4L119 54L108 34L95 46L96 31Z" fill="#dceafa"/><path d="M96 31L145 4L108 34"/></svg><span class="flag label">The farewell scrapbook</span>
+ page.innerHTML=`<section class="cover"><div class="rings" aria-hidden="true">${'<i></i>'.repeat(10)}</div><span class="folio">01</span><div class="leaf"><svg class="plane" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 53Q54 73 51 43C48 15 16 48 43 56Q70 65 92 35" stroke-dasharray="5 5"/><path d="M78 24L145 4L119 54L108 34L95 46L96 31Z" fill="#dceafa"/><path d="M96 31L145 4L108 34"/></svg><span class="flag label">Batch 2026–27</span>
  <h1 class="title">Class 10 I<svg style="width:102%;left:0;bottom:-5%" viewBox="0 0 450 27"><path d="M3 18Q164 -3 441 10Q203 6 122 24" fill="none" stroke="#d05039" stroke-width="5" stroke-linecap="round"/></svg><svg style="width:12%;right:-15%;top:-6%" viewBox="0 0 50 55"><path d="M3 27L8 4M16 32L37 10M22 44L47 38" stroke="#ce493c" stroke-width="4" stroke-linecap="round"/></svg></h1>
- <div class="sub">44 of us. One last bell.</div>
- <p class="intro">“Kal milte hain” kehna easy tha, na?<br>Ab last period khatam ho gaya, aur pehli baar kisi ko ghar jaane ki jaldi nahi hai.</p>
+ <div class="sub">${esc(copy('headline'))}</div>
+ <p class="intro">${esc(copy('intro'))}</p>
  <div class="actions"><button class="btn" id="enter">Open scrapbook &nbsp; →</button><a class="outline" href="#photos">View photos</a></div></div>
- <div class="art"><div class="bookmark"></div><button class="photo big tape" id="bigPhoto" aria-label="Open photo gallery"><img src="0.jpg" alt="Friends together in the sunset"><span>Bas ek aur photo, please!</span></button>
+ <div class="art"><div class="bookmark"></div><button class="photo big tape" id="bigPhoto" aria-label="Open photo gallery"><img src="0.jpg" alt="Friends together in the sunset"><span>${esc(copy('caption'))}</span></button>
  <svg class="doodle" viewBox="0 0 80 88"><path d="M34 4L46 31L76 24L52 47L67 76L37 60L11 80L19 49L0 34L28 33Z" fill="#ffdb68" stroke="#203961" stroke-width="3" stroke-linejoin="round"/></svg>
  <svg class="heart" viewBox="0 0 80 80"><path d="M38 71C-29 17 17 -7 37 23C68 -16 106 28 38 71Z" fill="#ed796a" stroke="white" stroke-width="8"/><path d="M38 71C-29 17 17 -7 37 23C68 -16 106 28 38 71Z" stroke="#ab392d" stroke-width="3" fill="none"/></svg>
- <div class="scribble">Friends, before the bell ♡</div><span class="folio">02</span></div></section>
+ <div class="scribble">${esc(copy('tag'))}</div><span class="folio">02</span></div></section>
  <div class="chapters">${[['teachers','The Legends','Staffroom stories'],['batch','Slam Book','All 44 of us'],['fun','Sign My Shirt','Bring a marker'],['contact','Farewell Desk','Send a memory']].map(([id,n,t],i)=>`<a class="note tape" href="#${id}"><b>↗</b><small>0${i+1} /</small><h3>${n}</h3>${t}</a>`).join('')}</div>`;
  $('bigPhoto').onclick=()=>go('photos');$('enter').onclick=()=>state?go('batch'):login('batch')
 }
 function teachers(){
  function card(i){const [name,subject,memory,,paper]=staff[i],note=state.notes.find(n=>n.author==='t_'+(i+1)&&n.target==='batch'&&n.published);
  return `<article class="paper tape ${paper||''}">${i===0?'<span class="flag hand" style="position:absolute;top:28px;right:-4px">The Boss</span><img src="5.jpg" alt="A stack of school books">':''}<small class="label">${subject}</small><h3>${name}</h3><p>${memory}</p><b class="red">To all 44 of us</b><blockquote>${note?esc(note.body):'A space for '+name+'’s note ♡'}</blockquote></article>`}
- page.innerHTML=`<h1>The Legends Who Survived Us</h1><div class="pair">${card(0)}<div class="hand red">Official Staffroom Besties<svg width="100%" viewBox="0 0 170 65"><path d="M6 10Q80 93 163 11" fill="none" stroke="currentColor" stroke-dasharray="5 5" stroke-width="3"/><path d="M145 13L164 9L160 30" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>${card(1)}</div><details><summary>★ Trivedi Trio</summary>Ajay Trivedi Sir, Himanshu Trivedi Sir &amp; Abhishek Trivedi Sir. Say “Trivedi Sir” in the corridor and hope you’ve revised all three subjects.</details><div class="grid">${staff.slice(2).map((_,i)=>card(i+2)).join('')}</div><a class="btn" href="#fun">Catchphrase board →</a>`
+ page.innerHTML=`<h1>The Legends Who Survived Us</h1><div class="pair">${card(0)}<div class="hand red">Official Staffroom Besties<svg width="100%" viewBox="0 0 170 65"><path d="M6 10Q80 93 163 11" fill="none" stroke="currentColor" stroke-dasharray="5 5" stroke-width="3"/><path d="M145 13L164 9L160 30" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>${card(1)}</div><details><summary>★ ${staff[2][0].split(' ')[1]+' Trio'}</summary>${staff[2][0]}, ${staff[6][0]} &amp; ${staff[7][0]}. Say “${staff[2][0].split(' ')[1]} Sir” in the corridor and hope you’ve revised all three subjects.</details><div class="grid">${staff.slice(2).map((_,i)=>card(i+2)).join('')}</div><a class="btn" href="#fun">Catchphrase board →</a>`
 }
 const fields={nick:'Nickname',quote:'My quote',likely:'Most likely to…',memory:'Favourite memory'};
 function matches(q){return state.students.filter(s=>[s.name,s.id,s.roll??'',s.profile?.nick||''].join(' ').toLowerCase().includes(q.trim().toLowerCase()))}
@@ -414,15 +460,98 @@ function gallery(){
  page.innerHTML=`<span class="flag label">Evidence · exhibit A</span><h1>Caught on Camera</h1><p>Unsplash mood photos for now. Our real candids belong in the batch album.</p><div class="grid">${captions.map((c,i)=>`<button class="photo tape" data-pic="${i}"><img loading="lazy" src="${i}.jpg" alt="${c}">${c}</button>`).join('')}</div><button class="btn" data-link="album">Full resolution · Google Drive ↗</button>`;
  page.querySelectorAll('[data-pic]').forEach(b=>b.onclick=()=>{let i=Number(b.dataset.pic);function show(){popup(`<img src="${i}.jpg" alt="${captions[i]}"><div class="row"><button id="prev" aria-label="Previous">←</button><span class="hand">${captions[i]}</span><button id="next" aria-label="Next">→</button></div><button data-link="album" class="outline">Download originals ↗</button>`,true);$('prev').onclick=()=>{i=(i+5)%6;show()};$('next').onclick=()=>{i=(i+1)%6;show()}}show()})
 }
-function panel(){
- const links={email:'Committee email',group:'WhatsApp group',photos:'Drive submission',album:'Drive album'};
- page.innerHTML=`<div class="row"><span class="flag">Admin only</span><button id="refresh">Refresh</button><button id="exit">Sign out</button></div><h1>Farewell Committee</h1><div class="duo"><form class="paper" id="settings"><h3>Contact links</h3>${Object.entries(links).map(([k,title])=>`<label>${title}<input name="${k}" type="${k==='email'?'email':'url'}" value="${esc(state.links[k])}"></label>`).join('')}<button class="btn">Save links</button></form><section class="paper"><h3>Batch passes</h3><p>${state.accounts.filter(a=>a.active).length} / 52 active</p><select id="account" aria-label="Account">${state.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.id+' · '+a.name+(a.active?'':' (inactive)'))}</option>`).join('')}</select><button id="revoke" class="outline">Revoke pass</button><button id="clear">Remove profile & doodle</button><p>Use the offline generator to issue a replacement pass.</p></section></div><h2>Feedback · latest 100</h2>${state.feedback.map(f=>`<article class="paper"><b>${esc(f.sender)} · ${new Date(f.sent*1000).toLocaleString()}</b><blockquote>${esc(f.body)}</blockquote></article>`).join('')||'No messages yet.'}`;
- $('exit').onclick=logout;
- $('refresh').onclick=e=>save(e.target,{op:'read'},panel);
- $('settings').onsubmit=e=>{e.preventDefault();save(e.submitter,{op:'links',details:Object.fromEntries(new FormData(e.target))},()=>{panel();tell('Saved')})};
- for(const op of ['clear','revoke'])$(op).onclick=e=>{const dest=$('account').value;if(confirm(e.target.textContent+' for '+dest+'?'))save(e.target,{op,dest},panel)}
+const baseStaff=staff.map(a=>a.slice()),baseCaptions=captions.slice();
+const defaults={headline:'44 of us. One last bell.',intro:'“Kal milte hain” kehna easy tha, na?\nAb last period khatam ho gaya, aur pehli baar kisi ko ghar jaane ki jaldi nahi hai.',caption:'Bas ek aur photo, please!',tag:'Once an APSian, always an APSian ♡',notice:'',letter:'Dear 10 I,\n\nRemember how we saved a seat with just a water bottle? Years from now, if we walk into the same room, I hope someone still says, “Idhar aa, teri jagah rakhi hai.”\n\nWith love,\nYour bench partner'};
+let front={},proof='',section='passes',picked='',lastUse=Date.now();
+const copy=k=>state?.content?.[k]||front[k]||defaults[k]||'';
+function applyContent(){
+ const c=state?.content||{};
+ staff.forEach((a,i)=>{
+ const n=state?.faculty?.find(t=>t.id==='t_'+(i+1))?.name;
+ a[0]=n?esc(n)+(i===0||i===4?' Ma’am':' Sir'):baseStaff[i][0];
+ a[2]=esc(c['memory'+i]||baseStaff[i][2]);a[3]=esc(c['quote'+i]||baseStaff[i][3])
+ });
+ captions.forEach((x,i)=>captions[i]=esc(c['photo'+i]||baseCaptions[i]))
 }
-
+const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
+async function unlock(key,id,next,gate){
+ const challenge=await request({op:'challenge',identity_input:id},key);
+ if(!modal.open||!gate.isConnected)return;
+ scanned='';
+ const {first,salt,me}=challenge;
+ popup(`<span class="flag label">${esc(me)}</span><h2>${first?'Set your passphrase':'Welcome back'}</h2><p>${first?'Choose a private phrase of 12 or more characters. Save it in a password manager. It stays yours even if your QR changes.':'Enter your personal passphrase to open your desk.'}</p><form id="unlock"><label>Passphrase<input name="phrase" type="password" minlength="12" maxlength="160" autocomplete="${first?'new-password':'current-password'}" required></label>${first?'<label>Repeat passphrase<input type="password" name="repeat" required autocomplete="new-password"></label>':''}<button class="btn">${first?'Set passphrase & enter':'Unlock diary'} →</button><p role="alert" id="error"></p></form>`);
+ const f=$('unlock');f.phrase.focus();
+ f.onsubmit=async e=>{
+ e.preventDefault();const b=e.submitter,err=$('error');b.disabled=true;
+ try{
+ if(first&&f.phrase.value!==f.repeat.value)throw Error('Passphrases do not match.');
+ const enc=new TextEncoder(),material=await crypto.subtle.importKey('raw',enc.encode(f.phrase.value),'PBKDF2',false,['deriveBits']);
+ const p=hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:600000,hash:'SHA-256'},material,256));
+ if(!modal.open||!f.isConnected)return;
+ const data=await request({op:first?'claim':'read',proof:p},key);
+ if(!modal.open||!f.isConnected)return;
+ proof=p;state=data;token=key;lastUse=Date.now();applyContent();modal.close();go(me==='admin'?'desk':next)
+ }catch(error){err.textContent=error.message;b.disabled=false}
+ }
+}
+for(const event of ['pointerdown','keydown','scroll','input'])document.addEventListener(event,()=>{if(state&&Date.now()-lastUse>900000&&!DEMO)logout();lastUse=Date.now()},{passive:true});
+setInterval(()=>{if(state&&!DEMO&&Date.now()-lastUse>900000){logout();tell('Signed out after 15 minutes of inactivity.')}},10000);
+function panel(){
+ const active=state.accounts.filter(a=>a.active).length,claimed=state.accounts.filter(a=>a.claimed).length;
+ page.innerHTML=`<div class="row topbar"><span class="flag label">APS / Admin · 2026–27</span><button id="refresh">Refresh ↻</button><button class="outline" id="exit">Sign out</button></div>
+ <h1>Farewell Committee</h1>
+ <div class="meters"><div><b>${active} / 52</b> Active passes</div><div><b>${claimed}</b> Passphrases set</div><div><b>${state.feedback.length}</b> Recent messages</div></div>
+ <div class="subnav">${Object.entries({passes:'QR passes',editor:'Edit scrapbook',links:'Contact links',feedback:'Inbox'}).map(([k,n])=>`<button data-tab="${k}" class="${section===k?'btn':'outline'}">${n}</button>`).join('')}</div><div id="workspace"></div>`;
+ $('exit').onclick=logout;$('refresh').onclick=e=>save(e.target,{op:'read'},panel);
+ for(const b of page.querySelectorAll('[data-tab]'))b.onclick=()=>{section=b.dataset.tab;panel()};
+ const w=$('workspace');
+ if(section==='passes'){
+ w.innerHTML=`<div class="passGrid"><div><label>Find a student or teacher<input type="search" id="filter" placeholder="Name or batch ID"></label><div id="accounts"></div></div><section class="paper" id="selected"></section></div>`;
+ function list(){
+ const rows=state.accounts.filter(a=>(a.name+' '+a.id).toLowerCase().includes($('filter').value.toLowerCase().trim()));
+ $('accounts').innerHTML=rows.map(a=>`<button data-user="${esc(a.id)}" class="${a.id===picked?'selected':''}"><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${a.active?'Active':'Inactive'}</small></button>`).join('')||'No matches.';
+ }
+ function choose(){
+ const a=state.accounts.find(x=>x.id===picked);
+ $('selected').innerHTML=a?`<span class="label">${esc(a.id)}</span><h3>${esc(a.name)}</h3><p>${a.claimed?'Personal passphrase set':'Awaiting first sign-in'}<br>${a.active?'Expires '+new Date(a.expires*1000).toLocaleDateString('en-IN'):'No active QR'}</p><label>New QR valid for<select id="days">${[7,30,90,365].map(d=>`<option ${d===90?'selected':''}>${d} days</option>`).join('')}</select></label><button class="btn" id="issue">${a.active?'Replace QR':'Generate QR'} →</button><p>Replacing the pass disables the old QR. Their passphrase stays in place.</p><div class="row">${a.active?'<button class="outline red" id="revoke">Revoke pass</button>':''}<button id="clear">Clear public profile & doodle</button></div>`:'<h3>One pass at a time</h3><p>Select a name to issue a QR. Verify the person before handing it over. Existing codes cannot be displayed again.</p>';
+ if(!a)return;
+ for(const op of ['clear','revoke'])if($(op))$(op).onclick=e=>{if(confirm(e.target.textContent+' for '+a.name+'?'))save(e.target,{op,dest:a.id},panel)};
+ $('issue').onclick=async e=>{
+ const btn=e.target,days=parseInt($('days').value);
+ if(DEMO)return tell('Real passes are available on your connected site only.');
+ if(!confirm('Issue a '+days+' day pass for '+a.name+'? Any previous QR stops working.'))return;
+ btn.disabled=true;
+ try{
+ const key=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').slice(0,43);
+ const digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)));
+ const png=await PassQR.toDataURL(location.origin+'/#k='+key,{width:600,margin:4,errorCorrectionLevel:'M'});
+ if(!btn.isConnected)return;
+ await save(btn,{op:'issue',dest:a.id,msg:digest,details:{days}},()=>{
+ panel();popup(`<h3>${esc(a.name)}</h3><p>${esc(a.id)} · ${days} days</p><img width="255" alt="Private QR pass" src="${png}"><div class="actions"><a class="btn" href="${png}" download="${esc(a.id)}-private.png">Save QR ↓</a><a class="outline" download="${esc(a.id)}-private.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(a.id+'\n'+key)}">Save login code ↓</a></div><small>This is the only copy. Share privately. Closing this window hides it.</small>`)
+ })
+ }catch{tell('Could not generate pass. Check the QR library and HTTPS.')}finally{btn.disabled=false}
+ }
+ }
+ $('filter').oninput=list;$('accounts').onclick=e=>{const b=e.target.closest('button');if(b){picked=b.dataset.user;list();choose();if(innerWidth<741)$('selected').scrollIntoView({block:'center'})}};
+ list();choose()
+ }else if(section==='editor'){
+ const field=(k,n,val,max)=>`<label>${esc(n)}<textarea rows="${max>1000?8:max>100?3:2}" name="${k}" maxlength="${max}">${esc(state.content[k]||val||'')}</textarea></label>`;
+ w.innerHTML=`<form id="editor"><details open><summary>Cover · visible to everyone</summary><p>Keep names, links and personal information off this page.</p><div class="duo">${[['headline','Subtitle',60],['intro','Introduction',260],['caption','Photo caption',60],['tag','Handwritten line',48]].map(([k,n,max])=>field(k,n,defaults[k],max)).join('')}</div></details>
+ <details><summary>Batch notice & farewell letter</summary>${field('notice','Notice for signed-in members','',500)}${field('letter','Letter to the class',defaults.letter,2400)}</details>
+ <details><summary>Teacher memories & catchphrases</summary>${staff.map((a,i)=>`<h3>${a[0]}</h3><div class="duo">${field('memory'+i,'Memory',baseStaff[i][2],500)}${field('quote'+i,'Catchphrase',baseStaff[i][3],200)}</div>`).join('')}</details>
+ <details><summary>Gallery captions</summary><div class="duo">${baseCaptions.map((c,i)=>`<div><img width="130" src="${i}.jpg" alt="">${field('photo'+i,'Caption '+(i+1),c,100)}</div>`).join('')}</div></details>
+ <div class="actions"><button class="btn">Publish changes</button><button type="button" id="preview">Preview cover</button><button type="reset">Undo unsaved edits</button></div></form>`;
+ $('preview').onclick=()=>{const data=Object.fromEntries(new FormData($('editor')));popup(`<span class="flag">Batch 2026–27</span><h2>Class 10 I</h2><div class="sub">${esc(data.headline)}</div><p style="white-space:pre-line">${esc(data.intro)}</p><img src="0.jpg" alt="Friends"><p class="hand">${esc(data.caption)}</p>${esc(data.tag)}`)};
+ $('editor').onsubmit=e=>{e.preventDefault();if(confirm('Publish these edits? The cover is public.'))save(e.submitter,{op:'publish',details:Object.fromEntries(new FormData(e.target))},()=>{front=Object.fromEntries(['headline','intro','caption','tag'].map(k=>[k,state.content[k]]));applyContent();panel();tell('Published')})}
+ }else if(section==='links'){
+ const links={email:'Committee email',group:'WhatsApp group',photos:'Drive submission',album:'Drive album'};
+ w.innerHTML=`<form class="paper" id="settings"><h3>Contact links</h3><p>These links are shared with signed-in batch members. Restrict access in Drive too.</p>${Object.entries(links).map(([k,title])=>`<label>${title}<input name="${k}" type="${k==='email'?'email':'url'}" value="${esc(state.links[k])}"></label>`).join('')}<button class="btn">Save links</button></form>`;
+ $('settings').onsubmit=e=>{e.preventDefault();save(e.submitter,{op:'links',details:Object.fromEntries(new FormData(e.target))},()=>{panel();tell('Saved')})}
+ }else{
+ w.innerHTML='<h2>Feedback · latest 100</h2>'+ (state.feedback.map(f=>`<article class="paper"><b>${esc(f.sender)} · ${new Date(f.sent*1000).toLocaleString()}</b><blockquote>${esc(f.body)}</blockquote><button data-delete="${f.fid}">Delete message</button></article>`).join('')||'No messages yet.');
+ w.onclick=e=>{if(e.target.dataset.delete&&confirm('Permanently delete this message?'))save(e.target,{op:'eraseFeedback',details:{id:Number(e.target.dataset.delete)}},panel)}
+ }
+}
 function desk(){
  if(state.me==='admin')return panel();
  const t=isTeacher(),mine=state.notes.filter(n=>n.author===state.me),written=mine.filter(n=>n.target!=='batch').length;
@@ -444,6 +573,9 @@ function desk(){
 function compose(dest){
  const n=state.notes.find(x=>x.author===state.me&&x.target===dest);
  popup(`<h2>${dest==='batch'?'To all 44 students':esc(person(dest).name)}</h2><p>${dest==='batch'?'Published on your teacher card.':'Private · '+dest+' and you. Project admins have database access.'}</p><form id="letter"><label>Your note<textarea required maxlength="3000" name="body">${esc(n?.body)}</textarea></label><label><input type="checkbox" name="publish" ${n?.published?'checked':''}> Publish to recipient(s)</label><p>Unchecked saves a draft and withdraws any published version.</p><button class="btn">Save note</button><p id="formError"></p></form>`);
+ if(n){
+ const del=document.createElement('button');del.textContent='Delete note';del.className='red';inside.append(del);
+ del.onclick=()=>{if(confirm('Delete your note permanently?'))save(del,{op:'eraseNote',dest},()=>{modal.close();desk()})}}
  $('letter').onsubmit=e=>{e.preventDefault();const f=e.target,msg=f.body.value.trim();if(!msg){$('formError').textContent='Write something first.';return}
  save(e.submitter,{op:'note',dest,msg,pub:f.publish.checked},()=>{modal.close();desk();tell(DEMO?'Preview only · in memory':f.publish.checked?'Published':'Draft saved')})}
 }
@@ -484,15 +616,20 @@ function contact(){
  save(e.submitter,{op:'feedback',msg},()=>{e.target.reset();$('result').textContent='Received by the farewell desk. Thank you!'})}
 }
 function render(){
- document.title='10 I Diaries · '+({home:'Cover',teachers:'Teachers',batch:'Slam Book',photos:'Gallery',fun:'Fun Zone',contact:'Farewell Desk',desk:'My Desk'}[location.hash.slice(1)]||'Farewell');
+ document.title='APSian Diaries · '+({home:'Cover',teachers:'Teachers',batch:'Slam Book',photos:'Gallery',fun:'Fun Zone',contact:'Farewell Desk',desk:'My Desk'}[location.hash.slice(1)]||'Farewell');
  document.querySelector('nav').classList.remove('open');$('menu').hidden=document.querySelector('nav').hidden=state?.me==='admin';$('menu').setAttribute('aria-expanded',false);
  route=location.hash.slice(1)||'home';
  if(!['teachers','batch','photos','fun','desk','contact'].includes(route))route='home';
  if(state?.me==='admin')route='desk';
  if(!state&&route!=='home'&&DEMO)demo();
- $('desk').textContent=state?'My desk ↗':'Batch login ↗';
+ $('adminLogin').hidden=!!state;
+ $('desk').textContent=state?.me==='admin'?'Admin desk':state?'My desk ↗':'Batch login ↗';
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(route!=='home'&&!state){cover();login(route)}else ({home:cover,teachers,batch,photos:gallery,fun,desk,contact})[route]();
+ if(state&&state.me!=='admin'){
+ if(copy('notice')&&['home','desk','batch'].includes(route))page.insertAdjacentHTML('afterbegin',`<div class="notice"><b>Batch notice · </b>${esc(copy('notice'))}</div>`);
+ if(['home','desk'].includes(route))page.insertAdjacentHTML('beforeend',`<details class="letter"><summary>A letter for 10 I ♡</summary><p>${esc(copy('letter'))}</p></details>`)
+ }
  window.scrollTo(0,0)
 }
 document.querySelectorAll('header a,footer a').forEach(a=>a.onclick=()=>{if(a.hash===location.hash)render()});
@@ -500,10 +637,16 @@ window.onhashchange=()=>{
  if(modal.open)modal.close();
  if(location.hash.startsWith('#k=')){
  scanned=location.hash.slice(3);history.replaceState(null,'',location.pathname+location.search);
- epoch++;state=null;token='';render();login()
+ epoch++;state=null;token=proof='';choices={};applyContent();render();login()
  }else render()
 };
-window.addEventListener('pagehide',()=>{token=scanned='';state=null;epoch++;modal.close();page.replaceChildren()});
+window.addEventListener('pagehide',()=>{token=scanned=proof='';state=null;choices={};applyContent();epoch++;modal.close();page.replaceChildren()});
 window.addEventListener('pageshow',e=>{if(e.persisted)render()});
-render();if(scanned)login()
+$('adminLogin').onclick=()=>{
+ if(DEMO){
+ demo('admin');state.accounts=state.students.concat(staff.map((a,i)=>({name:a[0],id:'t_'+(i+1)}))).map(a=>({...a,active:false}));state.feedback=[];state.content={};go('desk');return}
+ login();if($('gate')?.ident){$('gate').ident.value='admin';$('gate').code.focus()}
+};
+render();if(scanned)login();
+if(!DEMO&&!scanned)request({op:'cover'},'').then(x=>{front=x.cover||{};if(!state&&!modal.open&&route==='home')cover()}).catch(()=>{});
 </script></body></html>
