@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer">
+<script>
+let scanned=location.hash.startsWith('#k=')?location.hash.slice(3):'';
+if(scanned)history.replaceState(null,'','/');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="awes.jpg"><title>The Unwritten Chapter · Farewell</title>
+<link rel="stylesheet" href="book.css"></head><body>
+<header><a class="brand" href="#home"><img src="awes.jpg" alt="AWES">
+<span>APSian<small>CLASS 10 I</small></span></a>
+<nav id="mainNav"><a href="#home">Home</a><a href="#story">Our story</a><a href="#batch">Our class</a><a href="#thoughts">Thoughts</a><a href="#teachers">Teachers</a><a href="#photos">Gallery</a><a href="#fun">Activities</a><a href="#contact">Contact</a><a id="adm" href="#admin">Admin</a><button id="quickExit" hidden>Sign out</button></nav>
+<div class="row tools"><button id="music" aria-pressed="false" aria-label="Play or pause Last Bell" title="Last Bell · play or pause"><i></i><i></i><i></i><i></i><i></i></button><button class="outline" id="desk">Sign in</button><button id="menu" aria-label="Menu" aria-controls="mainNav" aria-expanded="false"><svg width="23" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 3h23M0 10h23M0 17h23"/></svg></button></div></header>
+<div hidden id="warning">Offline tour · Sample accounts only</div>
+<script src="pass.js"></script><script src="read.js"></script><main id="page"><noscript>Please enable JavaScript to read this chapter.</noscript></main>
+<footer><span>Made by Class 10 I  ·  APS L.B.S. Marg  ·  Class 10 I  /  2026–27</span><a href="#contact">Farewell committee ↗</a><a id="admFoot" href="#admin">Admin sign-in ↗</a></footer>
+<audio id="track" src="bell.mp3" loop preload="none"></audio>
+<dialog id="modal"><button id="close" type="button" aria-label="Close">×</button><div id="inside"></div></dialog><div id="toast" role="status" hidden></div>
+<script src="book.js"></script></body></html>
