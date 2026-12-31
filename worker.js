@@ -72,6 +72,59 @@ export default {async fetch(req,env){
   return out({members:members.map(m=>({...m,profile:JSON.parse(m.profile||'{}')})),notes,copy:await cfg(3),links:await cfg(1)})
  }
  const clean=(str,n=500)=>String(str||'').trim().slice(0,n)
+ if(['messages','post','moderate'].includes(op)){
+  await q('CREATE TABLE IF NOT EXISTS legacy_posts(ref TEXT PRIMARY KEY,owner TEXT,dest TEXT,body TEXT,live INTEGER,UNIQUE(owner,dest))').run()
+  if(op==='messages')return out(await all('SELECT * FROM legacy_posts WHERE live=1 OR owner=? OR dest=? OR ?=1 ORDER BY rowid DESC',me,me,admin?1:0))
+  if(op==='post'){
+   check(s&&teacher.test(id)&&clean(value,350))
+   await q('INSERT OR REPLACE INTO legacy_posts VALUES(?,?,?,?,0)',crypto.randomUUID(),me,id,clean(value,350)).run()
+  }else{
+   const post=await one('SELECT * FROM legacy_posts WHERE ref=?',id)
+   check(post&&(admin||me===post.dest||(!value&&post.owner===me)))
+   if(value)await q('UPDATE legacy_posts SET live=1 WHERE ref=?',id).run()
+   else await q('DELETE FROM legacy_posts WHERE ref=?',id).run()
+  }
+  return out()
+ }
+ if(['albums','frame','addFrame','deleteFrame'].includes(op)){
+  await q('CREATE TABLE IF NOT EXISTS legacy_frames(ref TEXT PRIMARY KEY,album TEXT,title TEXT,caption TEXT,src TEXT,clip TEXT)').run()
+  if(op==='albums')return out(await all('SELECT ref,album,title,caption,clip FROM legacy_frames ORDER BY rowid'))
+  if(op==='frame')return out(await one('SELECT src FROM legacy_frames WHERE ref=?',id)||{})
+  check(admin)
+  if(op==='deleteFrame')await q('DELETE FROM legacy_frames WHERE ref=?',id).run()
+  else{
+   const clip=clean(value.clip,1500)
+   check(validImage(value.src)&&clean(value.album)&&clean(value.title)&&(!clip||/^https:\/\/[^\s]+$/i.test(clip)),'Use a photo, album name, title and optional HTTPS link.',400)
+   await q('INSERT INTO legacy_frames VALUES(?,?,?,?,?,?)',crypto.randomUUID(),clean(value.album,60),clean(value.title,90),clean(value.caption,500),value.src,clip).run()
+  }
+  return out()
+ }
+ if(op==='portrait'){
+  check(student.test(id)&&admin&&slot===1)
+  const code=100+Number(id.slice(4))
+  if(!value)await q('DELETE FROM config WHERE id=?',code).run()
+  else{
+   check(validImage(value))
+   await q('INSERT OR REPLACE INTO config VALUES(?,?)',code,value).run()
+  }
+  return out()
+ }
+ if(op==='directory')return out((await all('SELECT id FROM config WHERE id BETWEEN 101 AND 144')).map(r=>r.id))
+ if(op==='reset'||op==='batchPass'){
+  check(admin)
+  const rows=op==='reset'?[{id,digest:value}]:value
+  check(Array.isArray(rows)&&rows.length&&rows.length<=53)
+  check(new Set(rows.map(r=>r.id)).size===rows.length)
+  for(const r of rows)check(typeof r.id==='string'&&(teacher.test(r.id)||student.test(r.id))&&typeof r.digest==='string'&&/^[a-f0-9]{64}$/.test(r.digest))
+  const packed=JSON.stringify(rows.map(({id,digest})=>({id,digest})))
+  const writes=[
+   q("UPDATE people SET digest=(SELECT json_extract(value,'$.digest') FROM json_each(?) WHERE json_extract(value,'$.id')=people.id),expires=unixepoch()+31536000 WHERE id IN (SELECT json_extract(value,'$.id') FROM json_each(?))",packed,packed),
+   q("DELETE FROM bell_sessions WHERE owner IN (SELECT json_extract(value,'$.id') FROM json_each(?))",packed)
+  ]
+  if(op==='reset')writes.push(q('DELETE FROM diary_locks WHERE id=?',id))
+  await db.batch(writes)
+  return out()
+ }
  if(op==='note'&&t){
   check(id==='batch'||student.test(id))
   const body=clean(value.body,3000)
@@ -90,6 +143,7 @@ export default {async fetch(req,env){
   await q('UPDATE people SET signature=? WHERE id=?',value,me).run()
  }else{
   check(admin)
+  if(op==='export')return out(await all('SELECT id,links FROM config ORDER BY id'))
   if(op==='inbox')return out(await all('SELECT * FROM feedback ORDER BY sent DESC LIMIT 200'))
   if(op==='access')return out(await all("SELECT p.id,p.expires,p.digest IS NOT NULL AS active,l.verifier IS NOT NULL AS claimed FROM people p LEFT JOIN diary_locks l ON p.id=l.id WHERE p.id<>'admin'"))
   if(op==='pass'){
