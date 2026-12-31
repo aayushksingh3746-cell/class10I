@@ -1,6 +1,6 @@
 const isStudent=()=>user?.id.startsWith('stu_')
 let cleanup=[]
-function stopLegacy(){for(const fn of cleanup)fn();cleanup=[];if(demo)$('audio').pause()}
+function stopLegacy(){portraitIndex=null;for(const fn of cleanup)fn();cleanup=[];if(demo)$('audio').pause()}
 const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 function chapterLinks(){
  return '<div class="chapters">'+[['quiz','01','Class exercises'],['memories','02','Class memories'],['farewell','03','The final bell']].map(([r,n,t])=>link(r,'<small>'+n+'</small>'+t+icon('up'),route===r?'chosen':'')).join('')+'</div>'
@@ -8,6 +8,7 @@ function chapterLinks(){
 function decorateHome(){
  $('.chapter').insertAdjacentHTML('beforeend',chapterLinks())
  const hero=$('.hero')
+ $('.end').insertAdjacentHTML('beforeend',link('farewell','Watch the closing credits '+icon('arrow'),'pill plain'))
  hero.insertAdjacentHTML('beforeend','<div class="bellIntro">'+action('ring','Ring the school bell','')+action('skipBell','Skip','')+'</div>')
  const intro=$('.bellIntro')
  $('#skipBell').onclick=()=>intro.remove()
@@ -36,8 +37,9 @@ const subjectPaths=[
  'M6 19H17L39 8V38L17 28H6Z M17 19V28L21 42H13L10 28 M44 17L49 13 M44 23H49 M44 29L49 33'
 ]
 function subjectIcon(i){return '<svg class="subjectArt" viewBox="0 0 52 52" aria-hidden="true"><path d="'+subjectPaths[i]+'"/></svg>'}
+let portraitIndex
 async function showPortraits(){
- const list=$('#list');const ids=await api('directory')
+ const list=$('#list');const ids=await(portraitIndex??=api('directory'))
  if(!list?.isConnected)return
  const watcher=new IntersectionObserver(entries=>entries.forEach(async entry=>{
   if(!entry.isIntersecting)return

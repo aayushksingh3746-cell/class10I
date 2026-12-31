@@ -23,7 +23,7 @@ function login(){
  const err=e=>$('#error').textContent=e.message
  async function open(id,key,pass){
   $('#error').textContent=''
-  const info=await api('challenge',{id,key})
+  stopCamera();const info=await api('challenge',{id,key})
   if(info.first&&!key){
    if(!pass)throw Error('Enter the temporary password from your pass.')
    key=pass.length===43?pass:await temporary(info.id,pass)
@@ -37,9 +37,10 @@ function login(){
   }
   if(pass&&!info.first)return finish(pass)
   gate.innerHTML='<h1>'+(info.first?'Set a password':'Welcome back')+'</h1><p>Username · '+esc(info.id)+'</p><form class="form">'+field('pass',info.first?'New password · 12+ characters':'Password','','password')+(info.first?field('again','Confirm password','','password'):'')+submit('Continue →')+link('login','Use another pass','link')+'</form>'
-  form('#gate form',async d=>{try{if(info.first&&d.pass!==d.again)throw Error('Passwords do not match.');await finish(d.pass)}catch(e){err(e)}})
+  passwordTools(info.first);form('#gate form',async d=>{try{if(info.first&&d.pass!==d.again)throw Error('Passwords do not match.');await finish(d.pass)}catch(e){err(e)}})
  }
  function confirmKey(key){
+  stopCamera();$('#error').textContent=''
   gate.innerHTML='<h1>Pass received</h1><p>Continue to your private desk on this device?</p>'+action('confirm','Continue with QR →')+' '+link('login','Cancel','link')
   $('#confirm').onclick=()=>open('',key,'').catch(err)
  }
@@ -53,6 +54,7 @@ function login(){
   if(!id)throw Error('Enter a username or roll number.')
   await open(id,'',d.pass)
  }catch(e){err(e)}})
+ passwordTools(false);installCamera(confirmKey,err)
  $('#scan').onclick=()=>$('#qr').click()
  $('#qr').onchange=async e=>{
   try{
@@ -64,5 +66,56 @@ function login(){
    if(u.origin!==location.origin||!/^#k=[\w-]{43}$/.test(u.hash))throw Error()
    confirmKey(u.hash.slice(3))
   }catch{err(Error('Use an original QR image for this website.'))}
+ }
+}
+
+function passwordTools(first){
+ const gate=$('#gate form')
+ const inputs=Array.from(gate.querySelectorAll('input[type=password]'))
+ inputs.forEach(x=>x.autocomplete=first?'new-password':'current-password')
+ gate.querySelector('button').insertAdjacentHTML('beforebegin','<label class="showPass"><input type="checkbox" id="showPass"> Show password</label>')
+ $('#showPass').onchange=e=>inputs.forEach(x=>x.type=e.target.checked?'text':'password')
+}
+let stopCamera=()=>{}
+function installCamera(confirm,err){
+ const scan=$('#scan')
+ if(!navigator.mediaDevices?.getUserMedia)return
+ scan.insertAdjacentHTML('beforebegin','<div class="qrButtons">'+action('camera',icon('qr')+' Scan QR','pill plain')+'</div><video id="lens" autoplay muted playsinline hidden></video>')
+ $('.qrButtons').append(scan)
+ const button=$('#camera'),video=$('#lens'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+ let stream=null,interval=0,request=0
+ stopCamera=()=>{
+  request++
+  clearInterval(interval);stream?.getTracks().forEach(t=>t.stop());stream=null
+  video.srcObject=null;video.hidden=true;button.innerHTML=icon('qr')+' Scan QR'
+ }
+ function hidden(){if(document.hidden)stopCamera()}
+ window.addEventListener('pagehide',stopCamera)
+ document.addEventListener('visibilitychange',hidden)
+ cleanup.push(()=>{stopCamera();window.removeEventListener('pagehide',stopCamera);document.removeEventListener('visibilitychange',hidden)})
+ button.onclick=async()=>{
+  if(stream)return stopCamera()
+  const attempt=++request
+  button.disabled=true;$('#error').textContent=''
+  try{
+   const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+   if(!button.isConnected||attempt!==request){feed.getTracks().forEach(t=>t.stop());return}
+   stream=feed;video.srcObject=stream;video.hidden=false;button.textContent='Stop camera';await video.play()
+   if(attempt!==request)return
+   interval=setInterval(()=>{
+    if(!video.videoWidth||video.readyState<2)return
+    const scale=Math.min(1,850/Math.max(video.videoWidth,video.videoHeight))
+    canvas.width=video.videoWidth*scale;canvas.height=video.videoHeight*scale
+    ctx.drawImage(video,0,0,canvas.width,canvas.height)
+    const data=qrReader(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+    if(!data)return
+    try{
+     const u=new URL(data.data)
+     if(u.origin!==location.origin||!/^#k=[\w-]{43}$/.test(u.hash))throw Error()
+     confirm(u.hash.slice(3))
+    }catch{err(Error('Scan a yearbook pass issued for this site.'))}
+   },180)
+  }catch{stopCamera();err(Error('Camera unavailable. Choose Open QR image or use your username.'))}
+  finally{button.disabled=false}
  }
 }

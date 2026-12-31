@@ -43,15 +43,21 @@ function desk(){
 function teaching(){
  const mine=book.notes.filter(n=>n.author===user.id)
  shell('<div class="sheet stack">'+head('Teacher desk',user.name,copy.notice)+action('everyone','Write to all 44 students')+'<h2>Individual letters</h2>'+tag(mine.filter(n=>n.target!=='batch').length+' / 44 written')+search+'<div id="students" class="stack"></div></div>')
+ $('#find').insertAdjacentHTML('beforebegin','<label>Show letters<select id="letterFilter"><option value="all">All students</option><option value="new">Not started</option><option value="draft">Drafts</option><option value="live">Published</option></select></label>')
+ $('#letterFilter').onchange=()=>$('#find').oninput()
  const find=id=>mine.find(n=>n.target===id)
  function write(id){
   const old=find(id)
   popup(tag(id==='batch'?'Batch letter':'Private letter')+'<h3>'+esc(id==='batch'?'All 44 students':nameOf(id))+'</h3><form class="form" id="letter">'+field('body','Message',old?.body,'area',3000)+'<label class="row"><input type="checkbox" name="live" '+(old?.published?'checked':'')+'>Publish · leave off to save a draft</label>'+submit('Save letter')+'</form>')
-  form('#letter',async value=>{if(!value.body.trim()&&!confirm('Delete this letter?'))return;await api('note',{id,value});closeBox();notify(value.body.trim()?value.live?'Published':'Draft saved':'Deleted');await start()})
+  form('#letter',async value=>{if(!value.body.trim()&&!confirm('Delete this letter?'))return;const mode=$('#letterFilter').value,q=$('#find').value
+   await api('note',{id,value});closeBox();notify(value.body.trim()?value.live?'Published':'Draft saved':'Deleted');await start()
+   if($('#letterFilter')){$('#letterFilter').value=mode;$('#find').value=q;$('#find').oninput()}
+  })
  }
  $('#everyone').onclick=()=>write('batch')
  filter('#find',q=>{
-  $('#students').innerHTML=students.filter(p=>matches(p,q)).map(p=>'<button data-write="'+p.id+'" class="card bar"><b>'+esc(p.name)+'</b><small>'+(find(p.id)?.published?'Published':find(p.id)?'Draft':'Write →')+'</small></button>').join('')||'No matches.'
+  const mode=$('#letterFilter').value
+  $('#students').innerHTML=students.filter(p=>matches(p,q)&&(mode==='all'||(find(p.id)?.published?'live':find(p.id)?'draft':'new')===mode)).map(p=>'<button data-write="'+p.id+'" class="card bar"><b>'+esc(p.name)+'</b><small>'+(find(p.id)?.published?'Published':find(p.id)?'Draft':'Write →')+'</small></button>').join('')||'No matches.'
   all('[data-write]').forEach(b=>b.onclick=()=>write(b.dataset.write))
  })
 }

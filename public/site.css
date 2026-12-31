@@ -66,3 +66,25 @@ main.page,.signin{animation:turn .42s ease;transform-origin:left}
 #printCopy{display:none}
 @media print{body:has(#printCopy)>*:not(#printCopy){display:none!important}#printCopy{display:grid;grid-template-columns:1fr 1fr;margin:0}.ticket{padding:6mm;break-inside:avoid}.ticket strong{font-size:15px}.ticket img{width:38mm}}
 @media(prefers-reduced-motion:reduce){.hero:not(.ride)>img,main.page,.signin{animation:none!important}}
+:focus-visible{outline:3px solid #bd7832;outline-offset:4px}
+.signin .showPass{display:flex;align-items:center;gap:8px;width:max-content;font-size:14px}
+.signin .showPass input{min-height:0;width:17px;height:17px;margin:0}
+.qrButtons{display:flex;flex-wrap:wrap;gap:10px}
+.qrButtons button{padding:0 16px;font-size:14px}
+#lens{display:block;width:100%;max-height:36vh;background:#102f29;border-radius:14px;margin-top:15px}
+.saveState:empty{display:none}.saveState{color:#205541;font-size:14px}
+[data-unsaved] .saveState{color:#922e23;font-weight:bold}
+.studio .card[data-unsaved]{border-color:#bc8e5b;box-shadow:inset 4px 0 #c39357}
+.studio .card .saveState{align-self:center}
+.studio .card.form[data-unsaved] button[type=submit],.studio .card.form[data-unsaved]>button:not([type]){position:sticky;bottom:15px;z-index:2;box-shadow:0 5px 18px #3e1b1844}
+.studio #tools>label:has(#which){position:sticky;top:0;z-index:3;background:#f4f5f0;padding:8px 0 12px}
+.studio #which{margin:0}
+.studio aside{align-self:start;position:sticky;top:0;max-height:100dvh;overflow:auto}
+.studio{background:linear-gradient(90deg,#15332c 260px,#f4f5f0 260px)}
+.end .pill{margin-top:9px;color:#fff5df}.end .pill:hover{background:#fffaed;color:var(--ink)}
+.hero h1 em{position:relative;width:fit-content}
+.hero h1 em:after{content:"";display:block;position:absolute;left:1%;bottom:-.13em;width:99%;height:.08em;border-top:2px solid #ffdc9ad9;border-radius:65% 55% 0 0;transform:rotate(-2deg)}
+.hero p{margin-top:34px}
+.chapter .tile{box-shadow:inset 0 0 0 1px #172e2512}
+@media(max-width:900px){.studio{background:#f4f5f0}.studio .mobile#manage{margin-top:14px}.studio .card{padding:18px}.studio .form input,.studio .form textarea{scroll-margin-top:105px}}
+@media(max-width:800px){.hero.ride p{margin-top:20px}.hero:not(.ride) p{margin-top:28px}.signin .qrButtons button{font-size:13px;padding:0 12px}.hero.ride h1 em:after{display:none}}

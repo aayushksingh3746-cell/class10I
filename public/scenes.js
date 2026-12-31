@@ -21,7 +21,7 @@ async function memories(){
   if($('#zoom'))$('#zoom').onclick=()=>popup('<img alt="'+esc(title)+'" src="'+esc(src)+'"><p>'+esc(title)+'</p>',true)
   all('[data-pic]').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
  }
- draw(0)
+ draw(Math.min(5,Math.max(0,parseInt(params.get('scene'))||0)))
  $('#rewind').onclick=()=>draw(pos-1);$('#forward').onclick=()=>draw(pos+1)
  all('[data-pic]').forEach((b,i)=>b.onclick=()=>draw(i))
  wrap.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')draw(pos+(e.key==='ArrowLeft'?-1:1))}

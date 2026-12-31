@@ -26,9 +26,9 @@ function closeBox(){$('dialog').close()}
 $('#close').onclick=closeBox
 async function api(op,data={}){
  if(demo)return tour(op,data)
- const r=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
+ const r=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data,viewer:user?.id})})
  const body=await r.json().catch(()=>({error:'Open the Cloudflare Worker address for sign-in.'}))
- if(r.status===401)location.assign('/login')
+ if(r.status===401)location.replace('/login')
  if(body.error)throw Error(body.error)
  return body
 }
@@ -48,6 +48,9 @@ function header(){
 function shell(content,home=false){
  root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
  $('#menu').setAttribute('aria-label','Menu')
+ $('#menu').setAttribute('aria-expanded','false')
+ $('nav').id='siteNav';$('#menu').setAttribute('aria-controls','siteNav')
+ $('nav a.active')?.setAttribute('aria-current','page')
  $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
  if($('#exit'))$('#exit').onclick=logout
 }
@@ -90,8 +93,8 @@ function getRoute(){
  params=new URLSearchParams(q)
 }
 async function start(){
- stopLegacy();getRoute();closeBox();window.scrollTo(0,0)
- if(location.protocol==='file:'&&!demo){root.innerHTML='<main class="page">'+head('Last Bell','Open the preview file','Use Last-Bell-Legacy-Preview.html for the offline tour. This folder runs with Cloudflare Workers.')+'</main>';return}
+ root.onclick=null;stopLegacy();getRoute();closeBox();window.scrollTo(0,0)
+ if(location.protocol==='file:'&&!demo){root.innerHTML='<main class="page">'+head('Last Bell','Open the preview file','Use Last-Bell-Final-Preview.html for the offline tour. This folder runs with Cloudflare Workers.')+'</main>';return}
  if(ticket)route='login'
  try{
  ;({user,cover}=await api('start'))
