@@ -12,7 +12,7 @@ function login(){
  shell('<div class="signin"><img src="1.jpg" alt="An empty classroom"><section>'+tag(fixed?'Committee · Class 10 I':'Class 10 I · Members')+'<div id="gate"></div><p class="alert" id="error" role="alert"></p></section></div>',true)
  const gate=$('#gate')
  function enter(id){
- const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['wall','thoughts','desk','photos','fun'].includes(next)?next:'desk'
+ const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['wall','thoughts','desk','photos','fun','quiz','farewell'].includes(next)?next:'desk'
  if(demo&&location.hash===go(target))start();else location.assign(go(target))
  }
  if(demo){
@@ -49,7 +49,7 @@ function login(){
  form('#gate form',async d=>{try{
   let id=d.id.trim().toLowerCase()
   if(!d.pass)throw Error('Enter your password.')
-  if(d.pass.length===43&&(!id||id==='admin'))return await open(id,d.pass,'')
+  if(d.pass.length===43&&!id)return await open(id,d.pass,'')
   if(!id)throw Error('Enter a username or roll number.')
   await open(id,'',d.pass)
  }catch(e){err(e)}})

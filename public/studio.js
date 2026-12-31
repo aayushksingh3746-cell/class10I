@@ -1,4 +1,4 @@
-const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teacher reports','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact']}
+const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teacher reports','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact'],albums:['Photo albums','photo','memories'],portraits:['Student photos','user','batch'],review:['Moderation','book','batch'],export:['Backups','grid','']}
 async function studio(){
  const tab=Object.hasOwn(sections,params.get('tab'))?params.get('tab'):'overview'
  const entries=Object.entries(sections)
@@ -8,8 +8,13 @@ async function studio(){
  $('#exit').onclick=$('#leave').onclick=logout
  $('#manage').onchange=e=>location.assign(go(jump(e.target.value)))
  const tools=$('#tools')
+ if(tab==='portraits')return studentPhotos(tools)
+ if(tab==='albums')return albumEditor(tools)
+ if(tab==='review')return moderation(tools)
+ if(tab==='export')return backup(tools)
  if(tab==='overview'){
   tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div>'
+  tools.insertAdjacentHTML('beforeend','<div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div>')
  }else if(tab==='inbox'){
   const rows=await api('inbox')
   tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p></article>').join('')||'No messages yet.'
@@ -58,7 +63,7 @@ async function studio(){
    }
    if(tab==='home'){
     editor(2,'Public homepage',[['title','Class title','Class 10 I','text',20],['tag','Batch label','Batch of 2026–27','text',48],['intro','School line','Army Public School, L.B.S. Marg, Lucknow','area',150]])
-    editor(3,'Members only',[['notice','Class announcement','','area']])
+    liveCover();editor(3,'Members only',[['notice','Class announcement','','area']])
    }
    if(tab==='faculty'){
     editor(3,'Report card · '+esc(teachers[i].name),[...reportFields(i),['quote'+i,'Catchphrase',lessons[i][1],'area'],['memory'+i,'Our memory',lessons[i][2],'area']])
@@ -80,6 +85,7 @@ async function studio(){
 async function passes(el){
  const data=await api('access')
  el.innerHTML='<p>Choose one person. A replacement QR cancels their old pass and sessions. Existing passwords stay the same.</p>'+search+'<div id="people" class="card"></div>'
+ el.insertAdjacentHTML('afterbegin',action('bulk','Print QR passes in bulk','pill plain'));$('#bulk').onclick=()=>bulk(data,el)
  filter('#find',q=>{
   $('#people').innerHTML=book.members.filter(p=>matches(p,q)).map(p=>{
    const a=data.find(a=>a.id===p.id)
@@ -87,7 +93,8 @@ async function passes(el){
   }).join('')||'No matches.'
   all('[data-key]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.key,a=data.find(x=>x.id===id)
-   popup(tag(id)+'<h3>'+esc(nameOf(id))+'</h3><p>Verify the recipient before sharing. New passes last one year.</p><div class="row">'+action('issue','Issue new QR')+action('revoke','Revoke','link')+'</div>')
+   popup(tag(id)+'<h3>'+esc(nameOf(id))+'</h3><p>Verify the recipient before sharing. New passes last one year.</p><div class="row">'+action('issue','Issue new QR')+action('revoke','Revoke','link')+action('recover','Reset forgotten password','link')+'</div>')
+   $('#recover').onclick=()=>recover(id,el)
    $('#revoke').onclick=async()=>{if(demo)return notifyDemo();if(!confirm('Revoke this pass and all current sessions?'))return;await api('pass',{id,value:null});closeBox();await passes(el)}
    $('#issue').onclick=async e=>{
     if(demo)return notifyDemo()

@@ -20,7 +20,7 @@ function batch(){
  shell('<div class="register">'+tag('Chapter 01 · The class register')+'<h1>Our class<span> '+students.length+' voices</span></h1><p>AI &amp; Marketing · Last corner by the stairs, second floor.</p></div>'+'<div class="bar">'+search+link('thoughts','Read class thoughts →','link')+'</div><div class="registerList" id="list"></div>')
  filter('#find',q=>{
   $('#list').innerHTML=students.filter(p=>matches(p,q)).map(p=>'<button class="profile" data-person="'+p.id+'"><span class="avatar">'+initials(p.name)+'</span><div><h3>'+esc(p.name)+'</h3><small>'+esc(p.profile.nick||p.profile.elective||p.profile.quote||'')+'</small></div>'+icon('up')+'</button>').join('')||'No matches.'
-  all('[data-person]').forEach(b=>b.onclick=async()=>{
+  showPortraits();all('[data-person]').forEach(b=>b.onclick=async()=>{
    const p=students.find(a=>a.id===b.dataset.person)
    popup('<div id="face"></div>'+tag('Class 10 I')+'<h2>'+esc(p.name)+'</h2>'+Object.entries(profileFields).map(([k,l])=>p.profile[k]?tag(l)+'<p class="written">'+esc(p.profile[k])+'</p>':'').join('')+(!p.profile.memory&&!p.profile.thought?'<p>Still saving a space for their story.</p>':'')+(user.id===p.id?link('desk','Edit my page','pill'):''))
    const face=$('#face'),img=await api('image',{slot:100+Number(p.id.slice(4))})

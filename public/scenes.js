@@ -9,6 +9,8 @@ const scenes=[
 const defaultPhoto=i=>[11,12,10][i]
 async function memories(){
  shell(spread('film','Chapter 03 · The photo story','Caught on <em>camera.</em>',copy.notice||'Six scenes from 10 I. Swipe through the ride, the jokes and the last bell.')+'<div class="storyWrap"><div id="scene" aria-live="polite"></div><div class="controls"><button id="rewind" aria-label="Previous memory" class="round">'+icon('back')+'</button><div id="frames">'+scenes.map(([s],i)=>'<button data-pic="'+i+'" aria-label="Scene '+(i+1)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div><button id="forward" aria-label="Next memory" class="round">'+icon('arrow')+'</button></div></div><div class="bar postscript">'+link('wall','Sign my shirt '+icon('arrow'),'pill')+external('album','Download originals')+'</div><div class="prizes">'+tag('By unanimous decision')+'<h2>Class awards</h2>'+awards.map((v,i)=>'<div><em>0'+(i+1)+'</em>'+esc(copy['award'+i]||v)+'</div>').join('')+'</div><div class="end">'+tag('One last thing')+'<h3 class="written">'+esc(copy.letter||farewell)+'</h3></div>')
+ $('.storyWrap').insertAdjacentHTML('beforebegin',chapterLinks())
+ $('.postscript').insertAdjacentHTML('afterend','<div id="albums"></div>');albumView($('#albums'))
  const wrap=$('.storyWrap'),pics=[]
  let pos=0
  function draw(n){

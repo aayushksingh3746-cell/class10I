@@ -33,6 +33,7 @@ async function faculty(){
  $('#tchoice').value=i
  $('#report').innerHTML='<article class="folio"><div class="teacherSide"><div class="staffphoto" id="face'+i+'"><span>'+initials(p.name)+'</span></div><blockquote>“'+esc(copy['quote'+i]||lessons[i][1])+'”</blockquote><p>'+esc(copy['memory'+i]||lessons[i][2])+'</p></div>'+report(i,p,copy)+'</article>'
  portrait(i)
+ $('.record .subject').insertAdjacentHTML('afterbegin',subjectIcon(i))
  $('#teacherLetter').innerHTML=(notesFor(p.id)||'')+(admin()?link('admin?tab=faculty&teacher='+i,'Edit this report →','link'):'')
   if(user.id.startsWith('stu_')){
    $('#teacherLetter').insertAdjacentHTML('beforeend',action('suggest','Suggest a remark for this report','pill plain'))
@@ -45,13 +46,19 @@ async function faculty(){
     })
    }
   }
+ $('#teacherLetter').insertAdjacentHTML('beforeend','<div id="thanks"></div>')
+ messages(p.id,$('#thanks'))
  all('[data-staff]').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
  }
  $('#prevTeacher').onclick=()=>select(index-1);$('#nextTeacher').onclick=()=>select(index+1)
  $('#tchoice').onchange=e=>select(+e.target.value)
+ $('#print').insertAdjacentHTML('beforebegin',action('pdf','Save PDF','pill'))
+ $('#pdf').onclick=async()=>{const b=$('#pdf');b.disabled=true;try{await saveReport(index,teachers[index],photos[index])}finally{b.disabled=false}}
  $('#print').onclick=()=>window.print()
  all('[data-staff]').forEach(b=>b.onclick=()=>{select(+b.dataset.staff);$('.switcher').scrollIntoView({block:'start'})})
  select(index)
+ $('.facultyIndex').insertAdjacentHTML('beforebegin','<aside class="besties">'+tag('Official staffroom besties')+'<h2>'+esc(teachers[0]?.name)+' <em>&amp;</em> '+esc(teachers[1]?.name)+'</h2><p>10 I brought the coffee jokes. 10 H sent a question about Bholi. Between the two of them, English followed us right out into the corridor.</p><div class="row">'+action('firstT','Class 10 I ↗','link')+action('secondT','Class 10 H ↗','link')+'</div></aside>')
+ for(const [k,n] of [['firstT',0],['secondT',1]])$('#'+k).onclick=()=>{select(n);$('.switcher').scrollIntoView()}
  await Promise.all(all('[data-staff]').map(async(b,i)=>{
  const photo=await api('image',{slot:21+i})
  if(photo.src&&b.isConnected){photos[i]=photo.src;b.querySelector('.avatar').outerHTML='<img class="avatar" alt="" src="'+esc(photo.src)+'">';portrait(i)}
