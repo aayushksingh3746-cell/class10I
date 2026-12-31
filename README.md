@@ -1,8 +1,17 @@
-# Last Bell v4 · Lunch break edition
+# Last Bell · Class 10 I · Final edition V5
 
-For an existing V3 installation, merge Last-Bell-v4-Patch.zip into the repository root. Preserve existing images and the Worker configuration. The full archive is an alternative for the existing Cloudflare Worker and D1 roster. Never upload private pass files. Previously issued V3 cards and personal passwords stay valid. Skip activation if already done.
+## Installing over V4
+Back up your private GitHub repository and D1. Extract Last-Bell-v5-Patch.zip and merge the files into the repository at the same paths in one commit. Keep all other files in public/. The patch updates the front end only. Keep the V4 Worker, wrangler configuration, DB and private cards. No SQL, account reset or card activation is needed for existing accounts.
 
-## New in this release
+For a project older than V4, use Last-Bell-v5.zip with the existing D1 roster. Preserve your customised assets and bindings. Never upload the private passes or activation file. Choose one ZIP.
+
+## Explore the edition
+- Use the expand icon beside the cover controls or open a photo in Memories. Swipe, use the arrow keys or tap the buttons. Escape closes the viewer.
+- Students can open My Desk → My yearbook page → Preview & print → Save as PDF. The keepsake includes their approved portrait, saved profile and approved stories. Private teacher letters and pending contributions stay out. Check the preview before saving and keep the PDF private.
+- Teachers get a warning before closing a changed letter. Choose Save letter to keep a draft or publish it. No drafts are stored in local browser storage.
+- The photographic chapter covers, banners and scene fallbacks use the existing local images credited in public/photos.txt. Illustrative photographs do not depict the actual events. The previously supplied school and group photos remain in place. Custom D1 images take priority.
+
+## Existing features
 
 - Students can open My Desk → Lunch break. The Worker sends the four memories and signed replies only to students. Select a response again to withdraw it. Teachers, admin accounts and guests cannot read this section through the website. A database or hosting operator has infrastructure access. Students can still share screenshots.
 - UNO and Swasvit’s SST performance also appear in Memories. The TPTL bill and after-lunch jokes are limited to Lunch break. Old custom content in D1 is preserved. Check Admin → Memories and Teacher reports for old overrides.
@@ -12,8 +21,8 @@ For an existing V3 installation, merge Last-Bell-v4-Patch.zip into the repositor
 - Students write signed tributes on each teacher’s page. The teacher or committee reviews them. Teacher My Desk → My memory book includes published tributes addressed to that teacher, a class remark and a quote. Print or save as PDF.
 
 
-## Deploy
-1. Back up your repository and D1 database. Keep your private card pack outside the repo. Only upload the contents of Last-Bell-v4.zip to your private GitHub project. Keep public/ intact. Preserve existing custom routes, D1 binding DB, and custom assets.
+## Full ZIP deployment only
+1. Back up your repository and D1 database. Keep your private card pack outside the repo. Only upload the contents of Last-Bell-v5.zip to your private GitHub project. Keep public/ intact. Preserve existing custom routes, D1 binding DB, and custom assets.
 2. Deploy with npx wrangler deploy using the existing Worker integration. No new setup SQL. This upgrade needs the existing people, notes, feedback and config tables and admin credentials. The Worker creates its extra tables automatically.
 3. Check /api/health for ready, then open /admin with your existing administrator password. Confirm 44 students and nine teachers. The new class login replaces the shared starter. Current personal passwords are preserved.
 
