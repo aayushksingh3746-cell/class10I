@@ -1,0 +1,50 @@
+/* Class 10 I · My Desk */
+.studentDesk{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.studentDesk .identity{display:flex;align-items:center;gap:clamp(15px,3vw,30px)}
+.identity>div{min-width:0}
+.identity h1{font-size:clamp(36px,6vw,62px);line-height:1.02;margin:3px 0 9px}
+.identity .eyebrow{margin:0}
+.identity .link{font-size:14px;margin:4px 12px 4px 0}
+#avatarButton{position:relative;width:clamp(80px,13vw,116px);aspect-ratio:1;flex:none;border-radius:50%;padding:4px;border:1px solid #c6aa7c}
+#myAvatar{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#1a4036;color:#fff3d9;font:clamp(28px,5vw,42px)/1 Book}
+#myAvatar img{width:100%;height:100%;object-fit:cover}
+#avatarButton .lens{display:grid;place-items:center;position:absolute;bottom:0;right:0;background:#fff9eb;color:#17382e;border-radius:50%;width:33px;height:33px;border:1px solid #dcccae}
+.lens svg{width:18px;height:18px}
+.classNotice{margin:0;padding:12px 16px;border-left:2px solid var(--red);background:#f3e9d9}
+.writeBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:18px 4px;background:#fffdf8;border-block:1px solid var(--line)}
+.writeBar>*{display:flex;align-items:center;flex-direction:column;gap:8px;font:600 14px/1.25 DM,sans-serif;text-align:center;color:#20352f;text-wrap:balance}
+.writeBar span{border-radius:50%;width:49px;height:49px;display:grid;place-items:center;color:#1a4638;background:#dae9df;transition:transform .18s}
+.writeBar>*:nth-child(2) span{background:#f7e8c6;color:#805016}
+.writeBar>*:nth-child(3) span{background:#f4dfd4;color:#862d25}
+.writeBar>*:nth-child(4) span{background:#dae6ec;color:#2f5067}
+.writeBar>*:hover span{transform:translateY(-2px)}
+.deskLinks{display:flex;gap:12px 20px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.deskLinks .link{font-size:15px}
+.deskForms{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.deskForms details,.studentDesk .letterNote{padding:16px 20px;border-radius:10px}
+.deskForms summary,.letterNote summary{font-size:16px;line-height:1.42}
+#myLetters,#myAccount,#deskEdit,.deskForms details{scroll-margin-top:106px}
+#myLetters,#myAccount{border-top:1px solid var(--line);padding-top:26px}
+#myLetters .letterNote{margin-bottom:10px;padding-block:18px}
+.letterNote summary small{display:block;font:600 11px/1.5 DM;letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.letterNote summary{font:26px/1.3 Book}
+.letterNote .written{margin:8px 0}
+#myAccount .secureDesk{margin-block:0}
+#myAccount .secureDesk>*{max-width:100%}
+#minePic{margin-top:12px;grid-template-columns:minmax(0,1fr)}
+#minePic input{max-width:100%}
+#deskCrop canvas{display:block;width:min(235px,62vw);aspect-ratio:1;margin:0 auto 12px;border-radius:50%;touch-action:none;cursor:move}
+#deskCrop small{display:block;text-align:center;margin-bottom:14px}
+#deskCrop label{font-size:13px;display:grid;grid-template-columns:145px minmax(0,1fr);align-items:center}
+#deskCrop input[type=range]{padding:0;width:100%;margin:0;min-height:34px;accent-color:#173a30}
+@media(max-width:560px){
+ .studentDesk{gap:18px}
+ .writeBar>*{font-size:12px}
+ .writeBar span{width:43px;height:43px}
+ .deskLinks{gap:12px}
+ .deskLinks .link{font-size:13px}
+ .deskForms details,.studentDesk .letterNote{padding:16px}
+ #myAccount .secureDesk{align-items:flex-start;flex-direction:column}
+ .identity .link{margin-right:8px;font-size:13px}
+ #deskCrop label{grid-template-columns:125px minmax(0,1fr)}
+}

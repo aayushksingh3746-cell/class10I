@@ -58,12 +58,12 @@ async function messages(id,target){
  const list=(await api('messages')).filter(m=>m.dest===id)
  if(!target.isConnected)return
  const staff=id.startsWith('t_'),myPost=list.find(m=>m.owner===user.id)
- target.innerHTML='<section class="messages"><h2>'+(staff?'From your students':'From the benches')+'</h2><div class="stack">'+list.map(m=>'<article class="post"><p class="pen">'+esc(m.body)+'</p><b>'+esc(nameOf(m.owner))+'</b>'+(m.live?'':' · Pending')+'<div class="row">'+(!m.live&&(admin()||user.id===id)?action('yes'+m.ref,'Publish','link'):'')+(admin()||user.id===id||m.owner===user.id?action('del'+m.ref,'Remove','link'):'')+'</div></article>').join('')+'</div>'+(isStudent()&&user.id!==id?'<form class="form" id="appreciate">'+field('body',staff?'Leave a thank-you':'Leave a message',myPost?.body||'','area',350)+'<small>Your name goes with this note. The recipient and committee can review it before it appears to the batch. Sending again replaces your previous note.</small>'+submit('Send for approval')+'</form>':'')+'</section>'
+ target.innerHTML='<section class="messages"><h2>'+(staff?'From your students':'From the benches')+'</h2><div class="stack">'+list.map(m=>'<article class="post"><p class="pen">'+esc(m.body)+'</p><b>'+esc(nameOf(m.owner))+'</b>'+(m.live?'':' · Pending')+'<div class="row">'+(!m.live&&(admin()||user.id===id)?action('yes'+m.ref,'Publish','link'):'')+(admin()||user.id===id||m.owner===user.id?action('del'+m.ref,'Remove','link'):'')+'</div></article>').join('')+'</div>'+(isStudent()&&user.id!==id?'<form class="form" id="appreciate">'+field('body',staff?'Class thank-you':'Leave a message',myPost?.body||'','area',350)+'<small>Your name and note appear immediately for the class and in the teacher’s memory book. Sending again edits your earlier note.</small>'+submit(myPost?'Update thank-you':'Post thank-you')+'</form>':'')+'</section>'
  for(const m of list)for(const [prefix,value] of [['yes',true],['del',false]]){
   const b=document.getElementById(prefix+m.ref)
   if(b)b.onclick=async()=>{if(value||confirm('Remove this message?')){await api('moderate',{id:m.ref,value});await messages(id,target)}}
  }
- if($('#appreciate'))form('#appreciate',async d=>{if(!d.body.trim())return notify('Write a line first');await api('post',{id,value:d.body});await messages(id,target);notify('Sent for approval')})
+ if($('#appreciate'))form('#appreciate',async d=>{if(!d.body.trim())return notify('Write a line first');await api('post',{id,value:d.body});await messages(id,target);notify('Shared with the class')})
 }
 const exercises=[
  ['Predict attendance on the day of a Maths class test.',['All 44 present','A suspicious dip','Extra students arrive'],'Ritesh Sir already solved this one. “Aaj test hai, isliye bacche nahi aaye.”',1],

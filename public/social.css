@@ -1,0 +1,35 @@
+/* Student writing and audio */
+#myVoice,#newMemory{scroll-margin-top:104px}
+#newMemory{padding:clamp(17px,3vw,28px);border-radius:16px}
+#newMemory summary{color:#173a32}
+#newMemory[open],#myVoice[open]{border-color:#a8bdb1}
+#compose,#entryForm{grid-template-columns:minmax(0,1fr);gap:15px;max-width:100%;margin-bottom:0}
+.socialComposer textarea{background:#fbfaf5;border-color:#d8d9cc;color:#1d352e;line-height:1.55;padding:15px}
+.socialComposer .socialCount{justify-self:end;margin-top:-11px;font-size:12px;color:#6d766e}
+.socialPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+.socialPair label,.socialComposer label,.socialComposer .socialPair input,.socialComposer .socialPair select{min-width:0;max-width:100%}
+.socialComposer .scopeNote{background:#eff3ec;border-radius:8px;padding:10px 14px;color:#234239}
+.socialComposer .socialConsent{display:flex;align-items:flex-start;gap:10px;line-height:1.4;font-size:14px}
+.socialComposer .socialConsent input[type=checkbox]{width:18px;height:18px;flex:none;margin:1px 0 0}
+.socialActions,.socialComposer #attachmentPreview{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.socialActions .link,#discard{font-size:14px}
+.socialComposer .attachLabel,.socialRecord{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:44px;border-radius:30px;padding:9px 15px;border:1px solid #c8d0c5;background:#fafbf8;color:#183b30;font-size:15px;font-weight:600;cursor:pointer}
+.socialComposer .attachLabel:focus-within{outline:3px solid #a6813e;outline-offset:2px}
+.socialComposer .attachLabel input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.socialRecord:before{content:'';height:10px;width:10px;border-radius:50%;margin-right:7px;background:var(--red)}
+.socialRecord.active{background:var(--red);color:#fff;border-color:var(--red)}
+.socialRecord.active:before{border-radius:1px;background:white}
+#attachmentPreview img{display:block;max-height:250px;max-width:100%;object-fit:contain;border-radius:12px}
+#attachmentPreview audio,.storyEntry audio{width:min(100%,340px)}
+#journal .entries{margin:35px auto}
+#journal .storyEntry .row{margin-top:16px}
+.storyEntry .written{line-height:1.6;overflow-wrap:anywhere}
+.storyEntry h3{overflow-wrap:anywhere}
+@media(max-width:560px){
+ .socialPair{grid-template-columns:1fr}
+ .socialActions{gap:10px}
+ #entryForm>.pill,#compose .pill{width:100%}
+ #entryForm .attachLabel,#entryForm .socialRecord{font-size:14px;padding-inline:11px}
+ .socialComposer label{font-size:14px}
+ #newMemory summary{font-size:16px}
+}

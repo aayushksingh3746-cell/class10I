@@ -38,20 +38,11 @@ function desk(){
  if(admin())return shell(head('Chapter 04','Batch letters','Only published class letters appear here.')+link('admin','Open admin','pill')+teachers.map(p=>notesFor(p.id)?'<h3>'+esc(p.name)+'</h3>'+notesFor(p.id):'').join(''))
  const id=user.id
  if(id.startsWith('t_')){teaching();securityDesk();teacherBookButton();return}
- const p=students.find(a=>a.id===id)
- shell('<div class="sheet stack">'+head('My desk · '+id,p.name,copy.notice||'Your page is visible to the batch. Personal letters are just for you.')+'<details><summary>Edit my class page</summary><form id="edit" class="form">'+Object.entries(profileFields).map(([k,l])=>field(k,l,p.profile[k],['thought','memory'].includes(k)?'area':'text',750)).join('')+submit('Publish to class')+'</form></details><h2>My letters</h2>'+(book.notes.map(n=>'<article class="card">'+tag(n.target==='batch'?'To the batch':'For you only')+'<h3>'+esc(nameOf(n.author))+'</h3><p class="written">'+esc(n.body)+'</p></article>').join('')||'<p>Letters will appear here when your teachers publish them.</p>')+link('batch','Open our class →','link')+'</div>')
- securityDesk()
- voiceEditor().catch(fail)
- studentExtras().catch(fail)
- const stories=document.createElement('details')
- stories.innerHTML='<summary>Stories &amp; nicknames from friends</summary><section></section>'
- $('#myVoice').after(stories)
- friends(stories.querySelector('section'),id,stories).catch(fail)
- form('#edit',async value=>{await api('profile',{value});notify('Published to Our Class');await start()})
+ return studentDesk(students.find(a=>a.id===id))
 }
 function teaching(){
  const mine=book.notes.filter(n=>n.author===user.id)
- shell('<div class="sheet stack">'+head('Teacher desk',user.name,copy.notice)+action('everyone','Write to all 44 students')+'<h2>Individual letters</h2>'+tag(mine.filter(n=>n.target!=='batch').length+' / 44 written')+search+'<div id="students" class="stack"></div></div>')
+ shell('<div class="sheet stack">'+head('Teacher desk',user.name,copy.notice)+link('inbox','Private messages '+icon('mail'),'pill plain')+action('everyone','Write to all 44 students')+'<h2>Individual letters</h2>'+tag(mine.filter(n=>n.target!=='batch').length+' / 44 written')+search+'<div id="students" class="stack"></div></div>')
  $('#find').insertAdjacentHTML('beforebegin','<label>Show letters<select id="letterFilter"><option value="all">All students</option><option value="new">Not started</option><option value="draft">Drafts</option><option value="live">Published</option></select></label>')
  $('#letterFilter').onchange=()=>$('#find').oninput()
  const find=id=>mine.find(n=>n.target===id)

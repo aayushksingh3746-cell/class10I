@@ -43,18 +43,49 @@ async function voiceEditor(){
  const host=document.createElement('details')
  host.id='myVoice'
  $('.secureDesk').after(host)
- host.insertAdjacentHTML('afterend',link('diary','Contribute a photo or voice memory →','link'))
- const v=await api('myVoice')
+ host.innerHTML='<summary>Voices of 10 I</summary><p role="status">Opening your thought…</p>'
  host.open=location.hash==='#myVoice'
- host.innerHTML='<summary>Voices of 10 I · '+({private:'Private draft',pending:'Awaiting review',live:'Public',class:'Class only'}[v.state]||'Write a thought')+'</summary><form class="form" id="compose"><p>What will you miss about the last corner beside the stairs? Keep personal details out. This is separate from your class profile.</p>'+field('body','My thought',v.body,'area',1200)+'<label>Credit<select name="credit"><option value="first">First name</option><option value="full">Full name</option></select></label><label>Visibility<select name="state"><option value="private">Private draft</option><option value="class">Class only</option><option value="pending">Public after review</option></select></label><label hidden id="permission"><input type="checkbox" name="consent"> I have permission to publish my words and selected credit on the public website. The committee can see my name.</label><small>Saving replaces your previous submission and removes any published version immediately.</small>'+submit('Save thought')+(v.ref?action('withdraw','Remove my thought','link'):'')+'</form>'
- const f=$('#compose'),state=f.elements.state
- f.elements.credit.value=v.byline===user.name?'full':'first'
- state.value=v.state==='live'?'pending':v.state||'private'
- state.onchange=()=>{$('#permission').hidden=state.value!=='pending';f.elements.consent.required=state.value==='pending'}
- state.onchange()
- form('#compose',async d=>{await api('writeVoice',{value:{...d,consent:!!d.consent}});notify('Thought saved');await start()})
- if($('#withdraw'))$('#withdraw').onclick=async()=>{if(confirm('Remove your thought from the yearbook?')){await api('writeVoice',{value:null});await start()}}
- if(host.open)host.scrollIntoView()
+ async function loadEditor(){
+  const v=await api('myVoice')
+  if(!host.isConnected)return
+  host.innerHTML='<summary>Voices of 10 I · '+({private:'Private draft',pending:'Awaiting review',live:'Public',class:'Class only'}[v.state]||'Write a thought')+'</summary><form class="form socialComposer" id="compose"><label>Your thought<textarea required rows="3" name="body" maxlength="1200" placeholder="What will you miss about the last corner by the stairs?">'+esc(v.body)+'</textarea></label><small class="socialCount" aria-live="off"></small><div class="socialPair"><label>Share with<select name="state"><option value="class">Our class</option><option value="private">Only me</option><option value="pending">Public after review</option></select></label><label>Sign with<select name="credit"><option value="first">First name</option><option value="full">Full name</option></select></label></div><small class="scopeNote"></small><label hidden id="permission" class="socialConsent"><input type="checkbox" name="consent"><span>I have permission to share this thought and my chosen name on the public website.</span></label>'+(v.ref?'<small>Saving replaces your previous thought'+(v.state==='live'?' and takes the current public version down':'')+'.</small>':'')+'<div class="socialActions">'+submit('Post to class')+(v.ref?action('withdraw','Remove thought','link'):'')+'</div></form>'
+  const f=host.querySelector('#compose'), {body,state,credit,consent}=f.elements
+  credit.value=v.byline===user.name?'full':'first'
+  state.value=v.state==='live'?'pending':v.state||'class'
+  function changeAudience(){
+   const pending=state.value==='pending'
+   f.querySelector('#permission').hidden=!pending
+   consent.required=pending
+   consent.checked=false
+   credit.disabled=state.value==='private'
+   f.querySelector('.scopeNote').textContent={class:'Goes straight to Class thoughts. Only signed-in members can read it.',private:'Save a draft here in My Desk.',pending:'The committee reviews public posts. Keep personal details out.'}[state.value]
+   f.querySelector('.pill').textContent={class:v.state==='class'?'Update thought':'Post to class',private:'Save draft',pending:'Send for review'}[state.value]
+  }
+  state.onchange=credit.onchange=changeAudience
+  changeAudience()
+  body.oninput=()=>{f.querySelector('.socialCount').textContent=body.value.length+' / 1200';consent.checked=false}
+  body.oninput()
+  form('#compose',async d=>{
+   if(!d.body.trim())throw Error('Write a thought first.')
+   await api('writeVoice',{value:{...d,credit:credit.value,consent:!!d.consent}})
+   await loadEditor()
+   host.open=false
+   notify({class:'Posted to Class thoughts',pending:'Sent for review',private:'Draft saved'}[d.state])
+  })
+  if(v.ref)host.querySelector('#withdraw').onclick=async()=>{
+   if(!confirm('Remove your thought from the yearbook?'))return
+   await api('writeVoice',{value:null})
+   await loadEditor()
+   host.open=false
+   notify('Thought removed')
+  }
+ }
+ try{await loadEditor()}catch(e){
+  host.innerHTML='<summary>Voices of 10 I</summary>'+action('retryThought','Try loading again','link')
+  host.querySelector('#retryThought').onclick=loadEditor
+  throw e
+ }
+ if(host.open)host.scrollIntoView({block:'start'})
 }
 async function reviewVoices(el){
  const rows=await api('voiceQueue')
@@ -102,64 +133,133 @@ async function diary(tools){
  if(!tools)shell('<div class="voices">'+tag('Army Public School · L.B.S. Marg, Lucknow')+'<h1>School <i>diary</i></h1><p>Second floor. Turn at the stairs. Keep walking till you hear someone asking for games.</p><div id="journal"></div><section class="lexicon"><h2>The 10 I dictionary</h2>'+[['Agli baar','A unit of time used by Himanshu Sir. Somewhere between the next period and the next academic year.'],['Daal chawal','The meal Ritesh Sir suspects comes immediately before an unplanned study break.'],['Mind map','The destination of every decent SST chapter. Paani ki bottle neeche, please.'],['PYQ','A message from Naveen Sir that usually arrives with more messages from Naveen Sir.']].map(([w,d])=>'<div><h3>'+w+'</h3><p>'+d+'</p></div>').join('')+'</section></div>')
  const el=tools||$('#journal')
  const items=rows.filter(r=>tools||r.live||r.mine)
- el.innerHTML=(user?'<details class="card"><summary>Contribute a memory</summary><form class="form" id="entryForm">'+field('day','When was it?',new Date().toISOString().slice(0,10),'date')+field('title','A short title','','text',90)+field('body','Story or transcript','','area',900)+'<label>Who can see it after approval?<select name="audience"><option value="class">Class only</option><option value="public">Everyone on the internet</option></select></label><label>Optional photo or short audio clip<input type="file" name="clip" accept="image/jpeg,image/png,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav"></label><small>Audio up to 300 KB. Use one attachment per story.</small><div id="recording"></div><label><input type="checkbox" required> I have permission from everyone included to share with the audience above.</label>'+submit('Send for review')+'</form></details>':link('login?next=diary','Sign in to contribute','link'))+'<div class="entries">'+items.map((r,i)=>'<article>'+tag(r.day+' · '+r.audience+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3><p class="written">'+esc(r.body)+'</p><div class="row">'+(r.kind==='text'?'':action('media'+i,'Open '+r.kind,'link'))+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>Our first entry is waiting for a date. When did we play UNO with Shonali Ma’am?</p>')+'</div>'
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+ const composer='<details class="card" id="newMemory"><summary>Share a story, photo or voice note</summary><form class="form socialComposer" id="entryForm"><label>Your memory<textarea rows="3" maxlength="900" name="body" placeholder="Bhai, yaad hai…"></textarea></label><div class="socialActions"><label class="attachLabel"><span>＋ Photo or audio</span><input type="file" name="clip" accept="image/jpeg,image/png,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.m4a"></label><div id="recording"></div></div><div id="attachmentPreview" hidden></div><small id="clipHint">One photo or audio clip per memory. Audio up to 300 KB.</small><div class="socialPair"><label>Memory date<input type="date" required name="day" value="'+today+'"></label><label>Share with<select name="audience"><option value="class">Our class</option><option value="public">Public after review</option></select></label></div><label>Title (optional)<input type="text" name="title" maxlength="90" placeholder="We’ll use the first line"></label><small class="scopeNote"></small><label class="socialConsent"><input required type="checkbox" name="permission"><span>I have permission from everyone included to share with this audience.</span></label>'+submit('Post to class')+'</form></details>'
+ el.innerHTML=(user?composer:link('login?next=diary','Sign in to contribute','link'))+'<div class="entries">'+items.map((r,i)=>'<article class="storyEntry">'+tag(r.day+' · '+(r.audience==='class'?'Our class':'Public')+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3>'+(r.body===r.title?'':'<p class="written">'+esc(r.body)+'</p>')+(r.byline&&r.audience==='class'?'<b>— '+esc(r.byline)+'</b>':'')+'<div class="row">'+(r.kind==='text'?'':action('media'+i,r.kind==='audio'?'▷ Listen to voice note':'View photo','pill plain'))+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>When did we play UNO with Shonali Ma’am? Leave the first entry.</p>')+'</div>'
+ let dispose=()=>{}
  items.forEach((r,i)=>{
   const m=$('#media'+i)
   if(m)m.onclick=async()=>{
-   const x=await api('entryMedia',{id:r.ref})
-   if(!x.media)return notify('This attachment is no longer available.')
-   popup('<h3>'+esc(r.title)+'</h3>'+(r.kind==='photo'?'<img style="width:100%" alt="Diary photograph" src="'+esc(x.media)+'">':'<audio controls src="'+esc(x.media)+'"></audio>'))
+   m.disabled=true
+   try{
+    const x=await api('entryMedia',{id:r.ref})
+    if(!x.media)return notify('This attachment is no longer available.')
+    if(r.kind==='photo')return popup('<h3>'+esc(r.title)+'</h3><img style="width:100%" alt="Diary photograph" src="'+esc(x.media)+'">')
+    const audio=document.createElement('audio')
+    audio.controls=true
+    audio.src=x.media
+    m.replaceWith(audio)
+    audio.play().catch(()=>{})
+   }finally{m.disabled=false}
   }
-  if(tools)$('#publish'+i).onclick=async()=>{if(!r.live&&!confirm('Permission checked for '+r.audience+' sharing, including any attachment?'))return;await api('editEntry',{id:r.ref,value:r.live?'hide':'publish'});await diary(tools)}
-  if(tools||r.mine)$('#delete'+i).onclick=async()=>{if(confirm('Permanently delete this memory?')){await api('editEntry',{id:r.ref,value:'delete'});await diary(tools)}}
+  if(tools)$('#publish'+i).onclick=async()=>{if(!r.live&&!confirm('Permission checked for '+r.audience+' sharing, including any attachment?'))return;await api('editEntry',{id:r.ref,value:r.live?'hide':'publish'});dispose();await diary(tools)}
+  if(tools||r.mine)$('#delete'+i).onclick=async()=>{if(confirm('Permanently delete this memory?')){await api('editEntry',{id:r.ref,value:'delete'});dispose();await diary(tools)}}
  })
  if(!user)return
- let recorded,rec,stream,timeout
- const f=$('#entryForm'),box=$('#recording')
- for(const k of ['day','title','body'])f.elements[k].required=true
- function stop(){clearTimeout(timeout);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop())}
- if(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia){
-  box.innerHTML=action('record','Record up to 20 seconds','link')+'<div></div>'
-  const btn=$('#record')
-  btn.onclick=async()=>{
-   if(rec?.state==='recording')return stop()
-   btn.disabled=true
-   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true})
-    if(!btn.isConnected||document.hidden)return stop()
-    rec=new MediaRecorder(stream,{audioBitsPerSecond:48000})
-    const parts=[]
-    rec.ondataavailable=e=>parts.push(e.data)
-    rec.onstop=()=>{
-     recorded=new Blob(parts,{type:rec.mimeType})
-     f.elements.clip.value=''
-     btn.textContent='Record again'
-     box.lastChild.innerHTML='<audio controls></audio>'+action('discard','Discard recording','link')
-     box.querySelector('audio').src=URL.createObjectURL(recorded)
-     $('#discard').onclick=()=>{recorded=null;box.lastChild.replaceChildren()}
-    }
-    rec.start();btn.textContent='Stop recording';timeout=setTimeout(stop,20000)
-   }catch{stop();notify('Microphone unavailable. You can upload a recording instead.')}finally{btn.disabled=false}
-  }
-  f.elements.clip.onchange=()=>{recorded=null;box.lastChild.replaceChildren()}
-  const pauseRecording=()=>{if(document.hidden)stop()}
-  document.addEventListener('visibilitychange',pauseRecording)
-  window.addEventListener('pagehide',stop,{once:true});cleanup.push(()=>{stop();document.removeEventListener('visibilitychange',pauseRecording)})
+ const f=$('#entryForm'),host=$('#newMemory'),box=$('#recording')
+ const {clip,audience,permission,body}=f.elements
+ const preview=$('#attachmentPreview'),post=f.querySelector('.pill')
+ function audienceChanged(){
+  const local=audience.value==='class'
+  f.querySelector('.scopeNote').textContent=local?'Shared immediately with signed-in members.':'The committee reviews this for everyone on the internet.'
+  post.textContent=local?'Post to class':'Send for review'
+  permission.checked=false
  }
+ audience.onchange=audienceChanged
+ audienceChanged()
+ let attached=null,objectUrl='',mic,rec,tick,stopped=false,preparing=false
+ function clearClip(){
+  if(objectUrl)URL.revokeObjectURL(objectUrl)
+  attached=null;objectUrl='';clip.value='';permission.checked=false
+  preview.replaceChildren();preview.hidden=true
+ }
+ function showClip(file){
+  clearClip()
+  if(!file?.size)return
+  const picture=file.type.startsWith('image/')
+  if(!picture&&file.size>307200)return notify('Audio must be 300 KB or smaller.')
+  attached=file;objectUrl=URL.createObjectURL(file)
+  preview.hidden=false
+  preview.innerHTML=(picture?'<img alt="Selected photo">':'<audio controls></audio>')+action('discard','Remove attachment','link')
+  preview.firstElementChild.src=objectUrl
+  $('#discard').onclick=clearClip
+ }
+ clip.onchange=()=>{if(clip.files.length)showClip(clip.files[0])}
+ function stop(){
+  clearInterval(tick)
+  if(rec?.state==='recording')rec.stop()
+  mic?.getTracks().forEach(t=>t.stop())
+ }
+ if(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia){
+  box.innerHTML=action('record','Record voice','socialRecord')
+  const btn=$('#record')
+  function reset(){
+   preparing=false
+   post.disabled=btn.disabled=clip.disabled=false
+   btn.textContent='Record voice';btn.classList.remove('active')
+  }
+  btn.onclick=async()=>{
+   if(rec?.state==='recording'){btn.disabled=true;return stop()}
+   btn.disabled=post.disabled=clip.disabled=preparing=true
+   try{
+    mic=await navigator.mediaDevices.getUserMedia({audio:true})
+    if(!btn.isConnected||document.hidden||stopped||!host.open){stop();return reset()}
+    rec=new MediaRecorder(mic,{audioBitsPerSecond:48000})
+    const parts=[]
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+    rec.onerror=()=>{stop();reset();notify('Recording failed. Please try again.')}
+    rec.onstop=()=>{
+     if(!stopped&&btn.isConnected&&parts.length)showClip(new Blob(parts,{type:parts[0].type||rec.mimeType}))
+     stop();reset()
+    }
+    rec.start()
+    btn.disabled=false
+    btn.classList.add('active')
+    const begun=Date.now()
+    btn.textContent='Stop · 0 / 20s'
+    tick=setInterval(()=>{
+     const elapsed=Math.floor((Date.now()-begun)/1000)
+     if(elapsed>=20)return stop()
+     btn.textContent='Stop · '+elapsed+' / 20s'
+    },250)
+   }catch{stop();reset();notify('Microphone unavailable. You can upload a recording instead.')}
+  }
+  host.ontoggle=()=>{if(!host.open)stop()}
+ }
+ const pause=()=>{if(document.hidden)stop()}
+ dispose=()=>{
+  stopped=true;stop();clearClip()
+  document.removeEventListener('visibilitychange',pause)
+  window.removeEventListener('pagehide',stop)
+ }
+ document.addEventListener('visibilitychange',pause)
+ window.addEventListener('pagehide',stop)
+ cleanup.push(dispose)
  form('#entryForm',async d=>{
-  if(rec?.state==='recording')throw Error('Stop recording before submitting.')
-  const file=recorded||d.clip
+  if(preparing)throw Error('Finish your recording before posting.')
+  const file=attached
   let media=''
   if(file?.size){
    if(file.type.startsWith('image/'))media=await jpeg(file)
    else{
-    if(file.size>307200)throw Error('Choose an audio clip under 300 KB.')
-    media=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+file.type.split(';')[0]+';base64,'+reader.result.split(',')[1]);reader.onerror=()=>reject(Error('Cannot open audio.'));reader.readAsDataURL(file)})
+    const type=file.type.split(';')[0].replace('audio/x-m4a','audio/mp4').replace('audio/x-wav','audio/wav')
+    if(!/^audio\/(webm|mp4|mpeg|ogg|wav)$/.test(type))throw Error('Use a short audio clip in MP3, MP4, OGG, WAV or WebM format.')
+    media=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+reader.result.split(',')[1]);reader.onerror=()=>reject(Error('Cannot open audio.'));reader.readAsDataURL(file)})
    }
   }
-  await api('sendEntry',{value:{day:d.day,title:d.title,body:d.body,media,audience:d.audience,consent:true}})
-  await diary(tools);notify('Sent for review')
+  const text=d.body.trim()||d.title.trim()||(file?(file.type.startsWith('image/')?'A photo from 10 I':'A voice note from 10 I'):'')
+  if(!text){body.focus();throw Error('Write a memory or add a photo or voice note.')}
+  const title=d.title.trim()||text.split('\n')[0].slice(0,65)
+  if(!d.permission||!permission.checked||attached!==file||d.audience!==audience.value)throw Error('Confirm permission for this audience before posting.')
+  await api('sendEntry',{value:{day:d.day,title,body:text,media,audience:d.audience,consent:true}})
+  dispose()
+  if(!tools&&params.has('compose')){params.delete('compose');history.replaceState(null,'',go('diary'))}
+  await diary(tools);notify(d.audience==='class'?'Posted to the class diary':'Sent for public review')
  })
+ if(!tools&&params.has('compose')){
+  host.open=true
+  host.scrollIntoView({block:'start'})
+ }
 }
 async function friends(el,id,box){
  const entries=await api('friends',{id})
@@ -202,21 +302,6 @@ async function friends(el,id,box){
  }))
 }
 if('serviceWorker' in navigator&&!demo)navigator.serviceWorker.register('/sw.js').catch(()=>{})
-async function studentExtras(){
- const spot=document.createElement('section')
- $('.secureDesk').after(spot)
- spot.innerHTML='<div class="breaklink">'+tag('Students only · 10 I')+link('recess','Lunch break ↗','serif')+'<p>A little masti between periods.</p></div><details id="uploadMe"><summary>My profile photo</summary><div></div></details>'
- spot.insertAdjacentHTML('afterbegin','<div class="souvenir"><div>'+tag('Class 10 I · Keepsake')+'<h3>My yearbook page</h3><small>Your saved profile and stories you approved.</small></div>'+action('myPage','Preview & print','pill plain')+'</div>')
- $('#myPage').onclick=studentBook
- const inner=spot.querySelector('#uploadMe div')
- async function draw(){
-  const x=await api('portraitCheck')
-  inner.innerHTML=(x.src?'<img class="avatar" alt="Your submission" src="'+esc(x.src)+'"><p>Waiting for committee approval. Your current photo stays in place.</p>'+action('cancelPhoto','Withdraw submission','link'):'')+'<form class="form" id="minePic"><label>Pick a clear photo of yourself'+uploadField+'</label>'+consent+submit(x.src?'Replace submission':'Submit for approval')+'</form>'
-  form('#minePic',async d=>{await api('portraitRequest',{value:await jpeg(d.file,900)});await draw()})
-  if(x.src)$('#cancelPhoto').onclick=async()=>{await api('portraitRequest',{value:null});await draw()}
- }
- await draw()
-}
 async function photoQueue(tools){
  const area=document.createElement('section')
  area.className='card';tools.prepend(area)
@@ -261,7 +346,7 @@ function teacherBookButton(){
   const notes=entries.filter(m=>m.live)
   const i=teachers.findIndex(t=>t.id===user.id)
   const html='<article class="memoryBook">'+tag('Army Public School · Lucknow / 2026–27')+'<h1>Dear '+esc(user.name)+',</h1><p class="pen">With love, from Class 10 I</p><section>'+tag('A line we’ll always remember')+'<h2>“'+esc(copy['quote'+i]||lessons[i][1])+'”</h2><p>'+esc(copy['remark'+i]||rubrics[i][3])+'</p></section>'+notes.map((n,j)=>'<section>'+tag('Letter '+String(j+1).padStart(2,'0'))+'<p class="written">'+esc(n.body)+'</p><b>— '+esc(nameOf(n.owner))+'</b></section>').join('')+'<p class="pen">Second floor, last corner. Beside the stairs.</p></article>'
-  popup('<div class="row">'+action('keepBook','Print / Save PDF')+link('teachers?teacher='+i,'Review tributes ('+(entries.length-notes.length)+' pending)','link')+'</div><small>Only published tributes appear in your book. Students can write from your Teachers page.</small>'+html,true)
+  popup('<div class="row">'+action('keepBook','Print / Save PDF')+link('teachers?teacher='+i,'Class tributes ('+(entries.length-notes.length)+' older pending)','link')+'</div><small>Only published tributes appear in your book. Students can write from your Teachers page.</small>'+html,true)
   $('#keepBook').onclick=printKeepsake
  }
 }

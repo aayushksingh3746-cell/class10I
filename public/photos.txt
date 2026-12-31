@@ -4,3 +4,5 @@
 3.jpg https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1000
 4.jpg https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1000
 5.jpg https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1000
+
+ride1.jpg and ride2.jpg are the original group photos supplied for public display with permission.

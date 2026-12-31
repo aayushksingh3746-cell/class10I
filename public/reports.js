@@ -47,7 +47,23 @@ async function faculty(){
    }
   }
  $('#teacherLetter').insertAdjacentHTML('beforeend','<div id="thanks"></div>')
- messages(p.id,$('#thanks'))
+ if(isStudent()){
+  $('#thanks').insertAdjacentHTML('beforebegin','<div class="sendChoice">'+tag('For '+p.name)+'<div class="row">'+link('inbox?to='+p.id,'Private message '+icon('mail'),'pill')+action('goThanks','Class thank-you','pill plain')+'</div><small>Private messages stay between you and this teacher.</small></div>')
+  $('#goThanks').onclick=()=>$('#appreciate textarea')?.focus()
+ }
+ const panel=$('#thanks')
+ messages(p.id,panel).then(()=>{
+  if(!panel.isConnected||!isStudent())return
+  const form=panel.querySelector('form')
+  if(form)panel.querySelector('.messages h2').after(form)
+  if(params.get('write')==='1'){
+   const jump=$('.sendChoice')
+   jump.insertAdjacentHTML('afterbegin','<label>Choose teacher<select id="recipient">'+teachers.map((x,n)=>'<option value="'+n+'">'+esc(x.name)+'</option>').join('')+'</select></label>')
+   $('#recipient').value=i
+   $('#recipient').onchange=e=>select(+e.target.value)
+   jump.scrollIntoView({block:'start'})
+  }
+ }).catch(fail)
  all('[data-staff]').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
  }
  $('#prevTeacher').onclick=()=>select(index-1);$('#nextTeacher').onclick=()=>select(index+1)

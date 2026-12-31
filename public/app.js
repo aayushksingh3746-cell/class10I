@@ -24,6 +24,15 @@ function notify(text){clearTimeout(timer);$('#toast').textContent=text;$('#toast
 function popup(html,wide=false){const d=$('dialog');$('#modalError').textContent='';d.className=wide?'wide':'';$('#panel').innerHTML=html;d.showModal()}
 function closeBox(){$('dialog').close()}
 $('#close').onclick=closeBox
+const files=new Map()
+function include(file){
+ if(!files.has(file))files.set(file,new Promise((resolve,reject)=>{
+  const node=document.createElement('script');node.src=file
+  node.onload=resolve;node.onerror=()=>{files.delete(file);reject(Error('Could not load '+file+'. Please try again.'))}
+  document.head.append(node)
+ }))
+ return files.get(file)
+}
 async function api(op,data={}){
  if(demo)return tour(op,data)
  let r
@@ -51,7 +60,7 @@ function header(){
 }
 function shell(content,home=false){
  document.body.dataset.view=route||'home'
- document.title=(tabs[route]||({login:'Sign in',diary:'School diary',desk:'My desk',quiz:'Exercises',recess:'Lunch break',farewell:'Closing credits',thoughts:'Class thoughts',wall:'Sign my shirt',admin:'Committee'})[route]||'Yearbook')+' · Last Bell · Class 10 I'
+ document.title=(tabs[route]||({login:'Sign in',diary:'School diary',desk:'My desk',inbox:'Messages',quiz:'Exercises',recess:'Lunch break',farewell:'Closing credits',thoughts:'Class thoughts',wall:'Sign my shirt',admin:'Committee'})[route]||'Yearbook')+' · Last Bell · Class 10 I'
  root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('diary','School diary')+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
  $('#menu').setAttribute('aria-label','Menu')
  $('#menu').setAttribute('aria-expanded','false')
@@ -67,17 +76,26 @@ function shell(content,home=false){
 }
 function music(){
  const a=$('audio'),b=$('#music')
- const show=()=>b.innerHTML='<span class="round">'+icon(a.paused?'play':'pause')+'</span><span>'+(a.paused?'Play music':'Pause music')+'</span>'
- b.setAttribute('aria-label','Play or pause music');b.onclick=()=>a.paused?a.play():a.pause();a.onplay=a.onpause=show;show()
+ const show=()=>{
+  const label=a.paused?'Play AWES song':'Pause AWES song'
+  b.innerHTML='<span class="round">'+icon(a.paused?'play':'pause')+'</span><span>'+label+'</span>'
+  b.setAttribute('aria-label',label)
+ }
+ b.onclick=async()=>{if(!a.paused)return a.pause()
+  try{if(!a.getAttribute('src'))a.src='awes.mp3';await a.play()}catch{notify('Audio could not load. Check that awes.mp3 was uploaded.')}
+ }
+ a.onplay=a.onpause=a.onended=show;show()
 }
-async function home(){
+let homeRevision='',homeTimer
+const defaultSlides=['0.jpg','ride1.jpg','ride2.jpg'].map((src,i)=>({src,caption:['APS Lucknow campus','Everyone in the frame','The other side of the ride'][i],slot:i+10}))
+async function home(state={}){
  const cards=[['batch','Our Class'],['teachers','Our Teachers'],['memories','Memories'],['desk','Letters']]
  shell('<main><section class="hero"><img fetchpriority="high" id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="plate"><img loading="lazy" alt="" src="'+[1,5,4,2][i]+'.jpg"></div><div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.<div class="pen">Once an APSian, always an APSian.</div></section></main>',true)
  music()
  const hero=$('.hero'), img=$('#campus')
- const data=await Promise.all([10,11,12].map(slot=>api('image',{slot}).catch(()=>({}))))
- if(!hero.isConnected)return
- const slides=data.flatMap((v,i)=>v.src||!i?[{src:v.src||'0.jpg',caption:v.caption||['APS Lucknow campus','Everyone in the frame','The other side of the ride'][i]}]:[])
+ const slides=state.slides||defaultSlides
+ homeRevision=state.pref?.revision||''
+ if(state.version!==7)notify('Showing original photos. Check the V7 Worker deployment.')
  const strip=$('#contactSheet')
  strip.innerHTML=slides.map((photo,j)=>'<button aria-label="'+esc(photo.caption)+'"><img src="'+esc(photo.src)+'" alt=""></button>').join('')
  strip.hidden=$('.slide').hidden=slides.length===1
@@ -94,6 +112,8 @@ async function home(){
   hero.classList.toggle('ride',pos!==0)
   $('#num').textContent='0'+(pos+1);$('.slide b').textContent=' / 0'+slides.length
   all('#contactSheet button').forEach((b,j)=>b.setAttribute('aria-pressed',pos===j))
+  const thumb=strip.children[pos]
+  if(thumb&&strip.scrollWidth>strip.clientWidth)strip.scrollLeft=thumb.offsetLeft-(strip.clientWidth-thumb.clientWidth)/2
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.35},{opacity:1}],{duration:420})
  }
  all('#contactSheet button').forEach((b,j)=>b.onclick=()=>show(j))
@@ -101,7 +121,13 @@ async function home(){
  let point
  hero.ontouchstart=e=>point=e.touches[0]
  hero.ontouchend=e=>{if(!point)return;const last=e.changedTouches[0],dx=last.clientX-point.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(last.clientY-point.clientY))show(pos+(dx<0?1:-1));point=null}
- show(0);decorateHome()
+ const wanted=Number(params.get('slide'))||state.pref?.featured
+ const initial=Math.max(0,slides.findIndex(x=>x.slot===wanted))
+ show(initial);decorateHome()
+ img.onerror=()=>{img.onerror=null;img.src='0.jpg';notify('Photo unavailable. Showing campus instead.')}
+ clearInterval(homeTimer)
+ homeTimer=setInterval(()=>refreshHome(false),30000)
+ cleanup.push(()=>clearInterval(homeTimer))
 }
 function getRoute(){
  const [p,q]=demo?location.hash.slice(2).split('?'):[location.pathname.slice(1),location.search]
@@ -113,17 +139,36 @@ async function start(){
  if(location.protocol==='file:'&&!demo){root.innerHTML='<main class="page">'+head('Last Bell','Open the preview file','Use Last-Bell-Final-Preview.html for the offline tour. This folder runs with Cloudflare Workers.')+'</main>';return}
  if(ticket)route='login'
  try{
- ;({user,cover}=await api('start'))
- if(!route)return await home()
+ const editor=route==='admin'&&params.get('tab')==='home'
+ const state=await api('start',{value:!route?'home':editor?'editor':route==='admin'?'admin':null})
+ ;({user,cover}=state)
+ if(!route)return await home(state)
  if(route==='diary')return await diary()
  if(route==='voices')return await readVoices()
  if(route==='login'||!user)return login()
  if(route==='recess'&&!isStudent())return shell(head('Class 10 I','Page unavailable')+link('desk','My Desk','pill'))
+ if(route==='admin'&&state.version!==7)throw Error('Update worker.js and public/ together before editing. This site needs Last Bell V7.')
  if(route==='admin'&&!admin())return shell(head('Restricted','Committee access only','Sign out before switching accounts.')+link('desk','Return to my desk','pill'))
- book=await api('book');copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
- await ({recess,quiz,admin:studio,batch,teachers:faculty,memories,desk,contact,wall,thoughts,photos:memories,fun:wall,farewell:finalBell,story:memories}[route]||home)()
+ if(editor&&state.slides&&admin()){copy={notice:state.notice};return await studio(state)}
+ book=await api('book');book.resetAt=state.resetAt;copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
+ await ({inbox:()=>chatRoom(),recess,quiz,admin:studio,batch,teachers:faculty,memories,desk,contact,wall,thoughts,photos:memories,fun:wall,farewell:finalBell,story:memories}[route]||home)()
  }catch(e){shell(head('Connection','We couldn’t open this page.',e.message)+action('retry','Try again'));$('#retry').onclick=start}
 }
+let syncing=false
+async function refreshHome(force){
+ if(demo||route||document.hidden||syncing||!$('.hero')||$('dialog').open)return
+ syncing=true
+ try{
+  if(!force&&(await api('homeVersion')).revision===homeRevision)return
+  const state=await api('start',{value:'home'})
+  if(route||!state.slides||$('dialog').open)return
+  const y=scrollY
+  stopLegacy();user=state.user;cover=state.cover
+  await home(state);scrollTo(0,y)
+ }catch(e){if(force)fail(e)}finally{syncing=false}
+}
+window.addEventListener('storage',e=>{if(e.key==='bell-home-update')refreshHome(true)})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHome(false)})
 if(demo)window.onhashchange=start
 else {
  window.addEventListener('hashchange',()=>{
@@ -141,7 +186,7 @@ else {
   }
  })
  window.addEventListener('focus',()=>{
-  if(user&&!ticket&&route!=='login')api('session').catch(fail)
+  if(user&&route&&!ticket&&route!=='login')api('session').catch(fail)
  })
 }
 window.onpageshow=e=>{if(e.persisted)location.reload()}

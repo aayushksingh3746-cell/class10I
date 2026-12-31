@@ -1,7 +1,7 @@
 const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teacher reports','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact'],albums:['Photo albums','photo','memories'],portraits:['Student photos','user','batch'],review:['Moderation','book','batch'],export:['Backups','grid','']}
 sections.voices=['Student voices','book','voices']
 sections.diary=['School diary','book','diary']
-async function studio(){
+async function studio(initial){
  const tab=Object.hasOwn(sections,params.get('tab'))?params.get('tab'):'overview'
  const entries=Object.entries(sections)
  const jump=k=>'admin?tab='+k
@@ -10,6 +10,7 @@ async function studio(){
  $('#exit').onclick=$('#leave').onclick=logout
  $('#manage').onchange=e=>location.assign(go(jump(e.target.value)))
  const tools=$('#tools')
+ if(tab==='home')return homepageEditor(tools,initial)
  if(tab==='diary')return diary(tools)
  if(tab==='voices')return reviewVoices(tools)
  if(tab==='portraits'){await studentPhotos(tools);return photoQueue(tools)}
@@ -19,6 +20,7 @@ async function studio(){
  if(tab==='overview'){
   tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div>'
   tools.insertAdjacentHTML('beforeend','<div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div>')
+  if(book.resetAt)tools.insertAdjacentHTML('afterbegin','<p id="resetDone" class="statusLine">Member passwords reset once · '+new Date(book.resetAt*1000).toLocaleDateString('en-IN')+' · Existing active cards work. New passwords chosen after the reset are kept.</p>')
  }else if(tab==='inbox'){
   const rows=await api('inbox')
   tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p></article>').join('')||'No messages yet.'
@@ -130,7 +132,7 @@ async function studio(){
 }
 async function passes(el){
  const data=await api('access')
- el.innerHTML='<p>Choose one person. A replacement QR cancels their old pass and sessions. Existing passwords stay the same.</p>'+search+'<div id="people" class="card"></div>'
+ el.innerHTML='<p>Choose one person. A replacement QR cancels their old pass and sessions. Existing passwords stay the same. A valid QR opens the member’s account directly, so replace any lost or shared card.</p>'+search+'<div id="people" class="card"></div>'
  el.insertAdjacentHTML('afterbegin',action('bulk','Print QR passes in bulk','pill plain'));$('#bulk').onclick=()=>bulk(data,el)
  installActivation(el,data)
  filter('#find',q=>{
@@ -158,3 +160,83 @@ async function passes(el){
  })
 }
 function notifyDemo(){$('#modalError').textContent='Pass generation is available only on the live Worker.'}
+
+// Homepage text and the selected slide are committed together.
+async function homepageEditor(el,initial){
+ let state=initial||await api('homeAdmin'),index=0,dirty=false,processing=false,writing=false
+ const leave=e=>{if(dirty&&el.isConnected){e.preventDefault();e.returnValue=''}}
+ window.addEventListener('beforeunload',leave)
+ cleanup.push(()=>window.removeEventListener('beforeunload',leave))
+ const free=()=>!processing&&!writing&&(!dirty||confirm('Discard these unpublished changes?'))
+ $('#manage').onchange=e=>{if(!free()){e.target.value='home';return}dirty=false;location.assign('/admin?tab='+e.target.value)}
+ function draw(message=''){
+  const pic=state.slides[index],slot=10+index
+  let selected=pic.src,changed=false
+  el.innerHTML='<div class="statusLine" role="status" id="homeStatus"></div><div class="coverSlots">'+state.slides.slice(0,3).map((v,i)=>'<button type="button" aria-pressed="'+(i===index)+'" data-slot="'+i+'"><img alt="" src="'+esc(v.src)+'"><b>Slide '+(i+1)+'</b><small>'+(v.original?'Original':v.access==='public'?'Public':'Members only')+'</small></button>').join('')+'</div>'+
+   '<form class="card form" id="publishForm"><h3>Slide '+(index+1)+'</h3><div class="tinyCover"><img alt="Cover preview" id="shot"><div><small></small><h2></h2><p></p></div></div>'+
+   '<label>Replace this photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
+   '<label>Photo visibility<select id="audience"><option value="">Choose who can see the new photo</option><option value="public">Everyone on the homepage</option><option value="members">Signed-in members only</option></select></label>'+
+   '<small id="scope"></small><label class="row" id="confirmPhoto" hidden><input id="consent" type="checkbox">I have permission to share this photo with the selected audience.</label>'+
+   field('caption','Photo caption',pic.caption,'text',80)+
+   '<label class="row"><input id="keepGroup" type="checkbox" '+(state.pref.keep===false?'':'checked')+'>Keep the original group photos alongside replacements</label><small>The original school and group photos are public assets. Turning this off hides extra slides only.</small>'+
+   '<details><summary>Homepage title and announcement</summary>'+field('title','Title',state.cover.title||'Class 10 I','text',20)+field('tag','Batch label',state.cover.tag||'Batch of 2026–27','text',48)+field('intro','School line',state.cover.intro||'Army Public School, L.B.S. Marg, Lucknow','text',120)+field('notice','Members-only announcement',copy.notice||'','area',500)+'</details>'+
+   '<div class="row"><button class="pill" id="publish">Publish changes</button><a href="/?slide='+slot+'" class="link" target="_blank" rel="noopener">View saved slide ↗</a></div><small role="status" id="result"></small><div class="row">'+(!pic.original?action('restore','Restore original','link'):'')+(state.backups.includes(slot)?action('undoCover','Undo last photo change','link'):'')+'</div></form>'
+  const f=$('#publishForm'),aud=$('#audience'),caption=f.elements.caption,check=$('#consent'),file=$('#file'),status=$('#homeStatus'),result=$('#result'),btn=$('#publish')
+  function tell(text){status.textContent=result.textContent=text}
+  function preview(){
+   const v=Object.fromEntries(new FormData(f))
+   $('.tinyCover h2').textContent=(v.title||'Class 10 I')+' Yearbook'
+   $('.tinyCover small').textContent=v.tag
+   $('.tinyCover p').textContent=v.intro
+   $('#scope').textContent=aud.value==='members'?'Guests see the original photo. Your upload stays inside the class.':aud.value==='public'?'Anyone visiting the site can see this photo.':'Choose an audience before publishing.'
+   $('#confirmPhoto').hidden=!changed
+   check.required=changed
+   btn.textContent=changed?(aud.value==='members'?'Save for members':'Publish photo & changes'):'Publish changes'
+  }
+  function pending(){dirty=true;tell('Unpublished changes · Save before switching slides.');preview()}
+  aud.value=pic.access
+  aud.disabled=caption.disabled=pic.original
+  $('#shot').src=selected
+  tell(message||'Connected · Select a slide to edit.');preview()
+  el.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{if(free()){dirty=false;index=+b.dataset.slot;draw()}})
+  f.oninput=e=>{if(e.target===file)return;if(e.target===caption||e.target===aud){changed=true;check.checked=false}pending()}
+  aud.onchange=()=>{changed=true;check.checked=false;pending()}
+  file.onchange=async()=>{
+   const image=file.files[0]
+   if(!image)return
+   processing=true;dirty=true;btn.disabled=file.disabled=true
+   tell('Preparing photo…')
+   try{
+    selected=await jpeg(image,1800)
+    if(!el.isConnected)return
+    changed=true;aud.disabled=caption.disabled=false
+    aud.value='';check.checked=false;$('#shot').src=selected
+    pending();tell('Preview only · Choose visibility and confirm permission, then publish.')
+   }catch(e){tell('Photo could not be prepared. Try a JPEG, PNG or WebP. Previous photo retained.');file.value=''}
+   finally{processing=false;btn.disabled=file.disabled=false}
+  }
+  async function save(action){
+   if(processing||writing)return
+   if(action!=='save'&&(dirty||!confirm(action==='undo'?'Restore the previous photo and its previous visibility?':'Restore the public original?'))){if(dirty)tell('Publish your changes or reload before restoring.');return}
+   if(action==='save'&&changed&&(!aud.value||!check.checked)){tell('Choose an audience and confirm permission.');aud.focus();return}
+   const data=Object.fromEntries(new FormData(f))
+   const photo=action!=='save'?{action}:changed?{action:'replace',src:selected,caption:data.caption,access:aud.value,consent:check.checked}:null
+   writing=true;btn.disabled=true;f.inert=true;tell('Saving to the yearbook…')
+   let saved=false
+   try{
+    const response=await api('publishHome',{slot,value:{revision:state.pref.revision||'',cover:{title:data.title,tag:data.tag,intro:data.intro},keep:$('#keepGroup').checked,notice:data.notice,photo}})
+    saved=true;dirty=false;copy.notice=data.notice
+    try{localStorage.setItem('bell-home-update',response.revision)}catch{}
+    const next=await api('homeAdmin')
+    if(next.pref.revision!==response.revision||photo?.action==='replace'&&(next.slides[index].src!==selected||next.slides[index].access!==aud.value))throw Error('Another change was detected. Reload and check this slide.')
+    state=next;cover=next.cover
+    draw('Saved and verified · Slide '+(index+1)+(next.slides[index].access==='public'?' is public.':' is visible to members only.'))
+   }catch(e){tell((saved?'Saved but could not verify. Reload before editing again. ':'Save failed. ')+e.message);if(saved)btn.disabled=true}
+   finally{writing=false;f.inert=false;if(!saved)btn.disabled=false}
+  }
+  f.onsubmit=e=>{e.preventDefault();save('save')}
+  if($('#restore'))$('#restore').onclick=()=>save('original')
+  if($('#undoCover'))$('#undoCover').onclick=()=>save('undo')
+ }
+ draw()
+}

@@ -69,7 +69,7 @@ async function albumView(el){
 }
 async function moderation(el){
  const data=await api('messages')
- el.innerHTML='<p>Review student appreciation notes before they appear under a teacher’s report.</p>'+(data.map(r=>'<article class="card">'+tag(r.live?'Published':'Waiting for review')+'<b>'+esc(nameOf(r.owner))+' → '+esc(nameOf(r.dest))+'</b><p>'+esc(r.body)+'</p><div class="row">'+(r.live?'':action('approve'+r.ref,'Publish'))+action('reject'+r.ref,'Remove','link')+'</div></article>').join('')||'No notes to review.')
+ el.innerHTML='<p>Class thank-yous appear immediately. You can remove inappropriate posts or review older submissions here. Private chats stay in the participants’ inboxes.</p>'+(data.map(r=>'<article class="card">'+tag(r.live?'Published':'Waiting for review')+'<b>'+esc(nameOf(r.owner))+' → '+esc(nameOf(r.dest))+'</b><p>'+esc(r.body)+'</p><div class="row">'+(r.live?'':action('approve'+r.ref,'Publish'))+action('reject'+r.ref,'Remove','link')+'</div></article>').join('')||'No notes to review.')
  for(const r of data)for(const [k,value] of [['approve',true],['reject',false]]){
   const button=document.getElementById(k+r.ref)
   if(button)button.onclick=async()=>{if(value||confirm('Delete this note?')){await api('moderate',{id:r.ref,value});await moderation(el)}}
@@ -88,6 +88,7 @@ function backup(el){
  }
 }
 async function passInfo(id,claimed){
+ await include('pass.js')
  const str=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%32]).join('')
  const key=await temporary(id,str)
  const code=await PassQR.toDataURL(location.origin+'/#k='+key,{width:440,margin:4})

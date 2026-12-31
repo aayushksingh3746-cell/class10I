@@ -12,7 +12,7 @@ function login(){
  shell('<div class="signin"><img src="1.jpg" alt="An empty classroom"><section>'+tag(fixed?'Committee · Class 10 I':'Class 10 I · Members')+'<div id="gate"></div><p class="alert" id="error" role="alert"></p></section></div>',true)
  const gate=$('#gate')
  function enter(id){
- const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['recess','diary','wall','thoughts','desk','photos','fun','quiz','farewell'].includes(next)?next:'desk'
+ const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['inbox','recess','diary','wall','thoughts','desk','photos','fun','quiz','farewell'].includes(next)?next:'desk'
  if(demo&&location.hash===go(target))start();else location.assign(go(target))
  }
  if(demo){
@@ -20,13 +20,17 @@ function login(){
  for(const [k,id] of Object.entries({boss:'admin',staff:'t_1',pupil:'stu_01'}))if($('#'+k))$('#'+k).onclick=async()=>{await api('login',{id});enter(id)}
  return
  }
- const err=e=>$('#error').textContent=e.message
+ const err=e=>{const box=$('#error');box.textContent=e.message;box.scrollIntoView({block:'nearest'})}
  const trust='<label class="showPass"><input id="remember" type="checkbox"> Stay signed in for 30 days on my own device</label>'
  async function open(id,key,pass,remember=false){
   $('#error').textContent=''
   stopCamera()
   const info=await api('challenge',{id,key})
   if(fixed&&info.id!=='admin')throw Error('Use the committee pass for this page.')
+  if(key&&info.id!=='admin'){
+   const data=await api('login',{id:info.id,key,value:{remember,card:true}})
+   return enter(data.id)
+  }
   if(info.first&&info.id!=='admin'){
    key=key||await temporary(info.id,pass)
    const data=await api('login',{id:info.id,key,value:{remember}})
@@ -47,14 +51,14 @@ function login(){
  }
  function confirmKey(key){
   stopCamera();$('#error').textContent=''
-  gate.innerHTML='<h1>Pass ready</h1><p>If you changed your password, enter it on the next screen. On a shared device, leave the box unchecked.</p><div class="stack">'+(fixed?'':trust)+action('confirm','Continue →')+link('login','Cancel','link')+'</div>'
+  gate.innerHTML='<h1>Pass ready</h1><p>Tap Continue to open your desk. Student and teacher QR cards work without a password. Keep your card private.</p><div class="stack">'+(fixed?'':trust)+action('confirm','Continue →')+link('login','Cancel','link')+'</div>'
   $('#confirm').onclick=async e=>{
    const b=e.target;b.disabled=true
    try{await open('',key,'',!!$('#remember')?.checked)}catch(error){err(error);b.disabled=false}
   }
  }
  if(ticket){confirmKey(ticket);ticket='';return}
- gate.innerHTML='<h1>'+(fixed?'Admin sign in':'Welcome back')+'</h1><p>'+(fixed?'Use your existing committee credentials.':''+(params.has('changed')?'Password saved. Sign in again with your new password.':'Use the name and password on your card, or open your QR. If you changed your password, use the new one.')+'')+'</p><form class="form">'+field('id',fixed?'Username':'Full name',fixed?'admin':'')+field('pass','Password','','password')+(fixed?'':trust)+submit('Sign in →')+'</form><p class="muted">Or use your personal QR pass</p><input hidden type="file" id="qr" accept="image/*">'+action('scan',icon('qr')+' Open QR image','pill plain')+'<p class="muted">Names ignore capital letters and extra spaces. If two names match, use your QR or ID. For a lost pass, contact the committee.</p>'
+ gate.innerHTML='<h1>'+(fixed?'Admin sign in':'Welcome back')+'</h1><p>'+(fixed?'Use your existing committee credentials.':''+(params.has('changed')?'Password saved. Sign in again with your new password.':'Scan your card, or enter your name and password. Your QR works even if you forget your password.')+'')+'</p><form class="form">'+field('id',fixed?'Username':'Full name',fixed?'admin':'')+field('pass','Password','','password')+(fixed?'':trust)+submit('Sign in →')+'</form><p class="muted">Or use your personal QR pass</p><input hidden type="file" id="qr" accept="image/*">'+action('scan',icon('qr')+' Open QR image','pill plain')+'<p class="muted">Lost your card? Ask the committee to revoke it and issue a new one.</p>'
  $('[name=pass]').autocomplete='current-password';$('[name=id]').autocomplete='username'
  form('#gate form',async d=>{try{
   const id=d.id.trim().toLowerCase()
@@ -65,10 +69,22 @@ function login(){
  }catch(e){err(e)}})
  passwordTools(false);installCamera(confirmKey,err)
  $('#scan').onclick=()=>$('#qr').click()
+ if(!fixed){
+  const bar=document.createElement('div')
+  bar.className='passBar'
+  const buttons=$('.qrButtons')||$('#scan')
+  bar.append(buttons)
+  if($('#lens'))bar.append($('#lens'))
+  const formEl=$('#gate form')
+  formEl.before(bar)
+  bar.insertAdjacentHTML('afterend','<div class="loginLine"><span>or use your name</span></div>')
+  gate.querySelector('p.muted')?.remove()
+ }
  const readPass=async file=>{
   if(!file)return
 
   try{
+   await include("read.js")
    const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(img.width,img.height))
    c.width=img.width*scale;c.height=img.height*scale
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height)
@@ -79,7 +95,7 @@ function login(){
   }catch{err(Error('Use an original QR image for this website.'))}
  }
  $('#qr').onchange=e=>{readPass(e.target.files[0]);e.target.value=''}
- gate.insertAdjacentHTML('beforeend','<p class="muted">On a laptop, drop or paste your QR image here. Lost your card? Ask the committee for a replacement.</p>')
+ gate.insertAdjacentHTML('beforeend','<p class="muted">On a laptop, drop or paste a photo of your card here.</p>')
  gate.ondragover=e=>e.preventDefault()
  gate.ondrop=e=>{e.preventDefault();readPass(e.dataTransfer.files[0])}
  document.onpaste=e=>{if($('#qr')&&e.clipboardData.files.length){e.preventDefault();readPass(e.clipboardData.files[0])}}
@@ -115,6 +131,7 @@ function installCamera(confirm,err){
   const attempt=++request
   button.disabled=true;$('#error').textContent=''
   try{
+   await include("read.js")
    const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
    if(!button.isConnected||attempt!==request){feed.getTracks().forEach(t=>t.stop());return}
    stream=feed;video.srcObject=stream;video.hidden=false;button.textContent='Stop camera';await video.play()
@@ -146,7 +163,7 @@ function securityDesk(){
  $('#forgetAll').onclick=async()=>{if(confirm('Sign out everywhere and clear remembered devices?')){await api('forget');location.replace('/login')}}
  $('#changePassword').onclick=async()=>{
   const info=await api('passwordInfo')
-  popup(tag('My desk')+'<h3>Change password</h3><p>'+(info.first?'Enter the starter password printed on your card as your current password. ':'')+'Choose at least 8 characters. Saving signs you out on every device.</p><form class="form" id="passwordForm">'+field('current','Current password','','password',160)+field('next','New password','','password',128)+field('repeat','Confirm new password','','password',128)+'<label class="showPass"><input type="checkbox" id="reveal"> Show passwords</label>'+submit('Save new password')+'</form>')
+  popup(tag('My desk')+'<h3>Change password</h3><p>'+(info.first?'Enter the starter password printed on your card as your current password. ':'')+'Choose at least 8 characters. Saving signs you out everywhere. Your QR stays active. Replace lost cards through the committee.</p><form class="form" id="passwordForm">'+field('current','Current password','','password',160)+field('next','New password','','password',128)+field('repeat','Confirm new password','','password',128)+'<label class="showPass"><input type="checkbox" id="reveal"> Show passwords</label>'+submit('Save new password')+'</form>')
   const f=$('#passwordForm')
   for(const input of f.querySelectorAll('[name]')){input.autocomplete=input.name==='current'?'current-password':'new-password';input.required=true}
   $('#reveal').onchange=e=>f.querySelectorAll('[name]').forEach(i=>i.type=e.target.checked?'text':'password')
