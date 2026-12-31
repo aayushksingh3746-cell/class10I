@@ -50,6 +50,8 @@ function header(){
  return '<header><a class="brand" href="'+go('')+'"><img src="awes.jpg" alt="AWES"><div><strong>APS Lucknow</strong><small>L.B.S. Marg</small></div></a><nav>'+Object.entries(tabs).map(([p,l])=>link(p,l,route===p?'active':'')).join('')+'</nav><div class="row">'+link(admin()?'admin':user?'desk':'login',icon(user?'user':'login')+(admin()?'Admin':user?'My desk':'Sign in'),'pill')+action('menu',icon('menu'),'menu')+'</div></header>'
 }
 function shell(content,home=false){
+ document.body.dataset.view=route||'home'
+ document.title=(tabs[route]||({login:'Sign in',diary:'School diary',desk:'My desk',quiz:'Exercises',recess:'Lunch break',farewell:'Closing credits',thoughts:'Class thoughts',wall:'Sign my shirt',admin:'Committee'})[route]||'Yearbook')+' · Last Bell · Class 10 I'
  root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('diary','School diary')+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
  $('#menu').setAttribute('aria-label','Menu')
  $('#menu').setAttribute('aria-expanded','false')
@@ -57,6 +59,11 @@ function shell(content,home=false){
  $('nav a.active')?.setAttribute('aria-current','page')
  $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
  if($('#exit'))$('#exit').onclick=logout
+ const banner={batch:[1,'Class register'],diary:[2,'School diary'],voices:[5,'Student writing'],contact:[2,'Farewell committee'],thoughts:[3,'Class thoughts'],quiz:[5,'Exercise book']}[route]
+ if(banner&&!$('#gate')){
+  const node=$('.register')||$('.voices')||$('.sheet')||$('main.page')
+  node?.insertAdjacentHTML('afterbegin','<figure class="pagePhoto"><img src="'+banner[0]+'.jpg" alt=""><figcaption>APS Lucknow &nbsp; / &nbsp; '+banner[1]+' &nbsp; / &nbsp; 2026–27</figcaption></figure>')
+ }
 }
 function music(){
  const a=$('audio'),b=$('#music')
@@ -65,19 +72,24 @@ function music(){
 }
 async function home(){
  const cards=[['batch','Our Class'],['teachers','Our Teachers'],['memories','Memories'],['desk','Letters']]
- shell('<main><section class="hero"><img id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.<div class="pen">Once an APSian, always an APSian.</div></section></main>',true)
+ shell('<main><section class="hero"><img fetchpriority="high" id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="plate"><img loading="lazy" alt="" src="'+[1,5,4,2][i]+'.jpg"></div><div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.<div class="pen">Once an APSian, always an APSian.</div></section></main>',true)
  music()
  const hero=$('.hero'), img=$('#campus')
- const data=await Promise.all([10,11,12].map(slot=>api('image',{slot})))
+ const data=await Promise.all([10,11,12].map(slot=>api('image',{slot}).catch(()=>({}))))
  if(!hero.isConnected)return
  const slides=data.flatMap((v,i)=>v.src||!i?[{src:v.src||'0.jpg',caption:v.caption||['APS Lucknow campus','Everyone in the frame','The other side of the ride'][i]}]:[])
  const strip=$('#contactSheet')
  strip.innerHTML=slides.map((photo,j)=>'<button aria-label="'+esc(photo.caption)+'"><img src="'+esc(photo.src)+'" alt=""></button>').join('')
  strip.hidden=$('.slide').hidden=slides.length===1
  let pos=0
+ hero.insertAdjacentHTML('beforeend',action('fullPhoto','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>','round'))
+ const full=$('#fullPhoto')
+ full.setAttribute('aria-label','Open full photo')
+ full.onclick=()=>photoReader(slides,pos,show)
+ hero.onkeydown=e=>{if(e.key==='ArrowRight')show(pos+1);if(e.key==='ArrowLeft')show(pos-1)}
  function show(n){
   pos=(n+slides.length)%slides.length
-  const slide=slides[pos]
+  const slide=slides[pos];full.title='View '+slide.caption
   img.src=slide.src;img.alt=slide.caption
   hero.classList.toggle('ride',pos!==0)
   $('#num').textContent='0'+(pos+1);$('.slide b').textContent=' / 0'+slides.length
@@ -133,3 +145,31 @@ else {
  })
 }
 window.onpageshow=e=>{if(e.persisted)location.reload()}
+
+function photoReader(photos,position,onChange){
+ const dialog=$('dialog')
+ popup('<div class="viewer"><img alt=""><div><button class="round" id="photoPrev" aria-label="Previous photograph">'+icon('back')+'</button><div aria-live="polite"><small></small><strong></strong></div><button class="round" id="photoNext" aria-label="Next photograph">'+icon('arrow')+'</button></div></div>',true)
+ const viewer=$('.viewer'),prev=$('#photoPrev'),next=$('#photoNext')
+ prev.disabled=next.disabled=photos.length<2
+ const render=step=>{
+  position=(position+photos.length+step)%photos.length
+  const img=viewer.querySelector('img'), item=photos[position]
+  img.src=item.src;img.alt=item.caption
+  viewer.querySelector('strong').textContent=item.caption
+  viewer.querySelector('small').textContent=String(position+1).padStart(2,'0')+' / '+String(photos.length).padStart(2,'0')
+  if(step)onChange(position)
+ }
+ prev.onclick=()=>render(-1);next.onclick=()=>render(1)
+ const key=e=>{if(e.key==='ArrowRight')render(1);else if(e.key==='ArrowLeft')render(-1)}
+ dialog.addEventListener('keydown',key)
+ dialog.addEventListener('close',()=>dialog.removeEventListener('keydown',key),{once:true})
+ let point
+ viewer.ontouchstart=e=>point=e.touches.length===1?e.touches[0]:null
+ viewer.ontouchend=e=>{
+  if(!point)return
+  const dx=e.changedTouches[0].clientX-point.clientX,dy=e.changedTouches[0].clientY-point.clientY
+  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))render(dx>0?-1:1)
+  point=null
+ }
+ render(0)
+}

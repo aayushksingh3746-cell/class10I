@@ -8,12 +8,16 @@ function chapterLinks(){
 function decorateHome(){
  $('.chapter').insertAdjacentHTML('beforeend',chapterLinks()+'<div class="bar diaryCall"><div>'+tag('Open to everyone · 2026–27')+'<h2>Second floor, last corner.</h2><p>44 students. Nine teachers. Two electives. One very optimistic request for games.</p></div><div class="stack">'+link('voices','Read student thoughts →','link')+link('diary','Open our school diary →','link')+'</div></div>')
  const hero=$('.hero')
+ const call=$('.diaryCall')
+ call.insertAdjacentHTML('beforeend','<figure class="deskPhoto"><img loading="lazy" src="3.jpg" alt="Friends reading together"><figcaption class="pen">Ek line mere liye bhi likh dena.</figcaption></figure>')
  $('.end').insertAdjacentHTML('beforeend',link('farewell','Watch the closing credits '+icon('arrow'),'pill plain'))
  hero.insertAdjacentHTML('beforeend','<div class="bellIntro">'+action('ring','Ring the school bell','')+action('skipBell','Skip','')+'</div>')
  const intro=$('.bellIntro')
- $('#skipBell').onclick=()=>intro.remove()
+ $('#skipBell').onclick=()=>{intro.remove();try{sessionStorage.setItem('bellDismissed','yes')}catch{}}
+ try{if(sessionStorage.getItem('bellDismissed'))intro.hidden=true}catch{}
  $('#ring').onclick=async()=>{
   intro.innerHTML='<span class="pen">Present, Ma’am!</span>'
+  if(!window.AudioContext){setTimeout(()=>intro.remove(),2000);return}
   const ctx=new AudioContext()
   await ctx.resume()
   for(const t of [0,.42])for(const [frequency,amp] of [[740,.11],[1479,.035],[2020,.017]]){
@@ -92,10 +96,10 @@ function quiz(){
 }
 function finalBell(){
  const people=students.concat(teachers)
- shell('<section class="credits">'+tag('Class 10 I · Closing credits')+'<h1>The final <em>bell</em></h1><div class="creditWindow"><div class="roll">'+people.map((p,i)=>(i===0?'<h2>Our class</h2>':i===students.length?'<h2>Our teachers</h2>':'')+'<div>'+esc(p.name)+'</div>').join('')+'</div></div><div class="row">'+action('pause','Pause credits','pill plain')+action('endNow','Skip to the end','link')+'</div><div id="lastWords" hidden>Second floor.<br>Last corner.<br>Beside the stairs.<br><br>There used to be a classroom there.<br><em>For us, it was home.</em><div class="pen">Once an APSian, always an APSian.</div>'+action('replay','Replay','pill plain')+'</div></section>')
+ shell('<section class="credits">'+tag('Class 10 I · Closing credits')+'<h1>The final <em>bell</em></h1><div class="creditWindow"><div class="roll">'+people.map((p,i)=>(i===0?'<h2>Our class</h2>':i===students.length?'<h2>Our teachers</h2>':'')+'<div>'+esc(p.name)+'</div>').join('')+'</div></div><div class="row">'+action('pause','Pause credits','pill plain')+action('endNow','Skip to the end','link')+'</div><div id="lastWords" hidden>Second floor.<br>Last corner.<br>Beside the stairs.<br><br>There used to be a classroom there.<br><em>For us, it was home.</em><div class="pen">Once an APSian, always an APSian.</div><div class="row">'+link('batch','Back to our class','pill')+action('replay','Replay','link')+'</div>'+'</div></section>')
  const roll=$('.roll'),box=$('.creditWindow'),pause=$('#pause')
  const animation=roll.animate([{transform:'translateY('+(box.clientHeight*.18)+'px)'},{transform:'translateY(-100%)'}],{duration:people.length*1500,fill:'both'})
- function end(){animation.cancel();box.hidden=true;pause.parentElement.hidden=true;$('#lastWords').hidden=false}
+ function end(){animation.cancel();box.hidden=true;pause.parentElement.hidden=true;$('#lastWords').hidden=false;$('#lastWords a').focus({preventScroll:true})}
  if(reduce()){animation.cancel();box.style.overflow='auto';pause.hidden=true}
  animation.onfinish=end
  pause.onclick=()=>{if(animation.playState==='paused'){animation.play();pause.textContent='Pause credits'}else{animation.pause();pause.textContent='Resume credits'}}

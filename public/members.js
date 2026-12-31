@@ -14,7 +14,7 @@ const initials=name=>name.split(' ').slice(0,2).map(x=>esc(x[0])).join('')
 const notesFor=id=>book.notes.filter(n=>n.author===id&&n.target==='batch'&&n.published).map(n=>'<hr>'+tag('To all 44 students')+'<p class="written">'+esc(n.body)+'</p>').join('')
 const filter=(selector,fn)=>{const input=$(selector);input.oninput=()=>fn(input.value.trim().toLowerCase());input.oninput()}
 const search='<input type="search" class="search" id="find" aria-label="Search members" placeholder="Search by name, ID or roll number">'
-const matches=(p,q)=>[p.name,p.id,p.profile.nick,p.roll].join(' ').toLowerCase().includes(q)
+const matches=(p,q)=>[p.name,p.id,p.profile.nick,p.roll].join(' ').toLowerCase().replace(/\s+/g,' ').includes(q.replace(/\s+/g,' '))
 const profileFields={nick:'Nickname',quote:'My quote',likely:'Most likely to',memory:'Favourite memory',thought:'My thoughts'}
 function batch(){
  shell('<div class="register">'+tag('Chapter 01 · The class register')+'<h1>Our class<span> '+students.length+' voices</span></h1><p>AI &amp; Marketing · Last corner by the stairs, second floor.</p></div>'+'<div class="bar">'+search+link('thoughts','Read class thoughts →','link')+'</div><div class="registerList" id="list"></div>')
@@ -58,9 +58,17 @@ function teaching(){
  function write(id){
   const old=find(id)
   popup(tag(id==='batch'?'Batch letter':'Private letter')+'<h3>'+esc(id==='batch'?'All 44 students':nameOf(id))+'</h3><form class="form" id="letter">'+field('body','Message',old?.body,'area',3000)+'<label class="row"><input type="checkbox" name="live" '+(old?.published?'checked':'')+'>Publish · leave off to save a draft</label>'+submit('Save letter')+'</form>')
+  const draft=$('#letter textarea')
+  const before=e=>{if(draft.isConnected&&draft.value!==(old?.body||'')){e.preventDefault();e.returnValue=''}}
+  window.addEventListener('beforeunload',before)
+  const guard=e=>{if(draft.value!==(old?.body||'')&&!confirm('Discard unsaved changes to this letter?')){e.preventDefault();e.stopImmediatePropagation()}}
+  const dialog=$('dialog')
+  dialog.addEventListener('cancel',guard)
+  $('#close').addEventListener('click',guard,true)
+  dialog.addEventListener('close',()=>{window.removeEventListener('beforeunload',before);dialog.removeEventListener('cancel',guard);$('#close').removeEventListener('click',guard,true)},{once:true})
   form('#letter',async value=>{if(!value.body.trim()&&!confirm('Delete this letter?'))return;const mode=$('#letterFilter').value,q=$('#find').value
    await api('note',{id,value});closeBox();notify(value.body.trim()?value.live?'Published':'Draft saved':'Deleted');await start()
-   if($('#letterFilter')){$('#letterFilter').value=mode;$('#find').value=q;$('#find').oninput()}
+   if($('#letterFilter')){$('#letterFilter').value=mode;$('#find').value=q;$('#find').oninput();document.querySelector('[data-write="'+id+'"]')?.focus()}
   })
  }
  $('#everyone').onclick=()=>write('batch')

@@ -1,4 +1,4 @@
-$('dialog').addEventListener('close',()=>{$('#panel').innerHTML='';$('#modalError').textContent=''})
+$('dialog').addEventListener('close',()=>{if($('dialog').open)return;$('#panel').innerHTML='';$('#modalError').textContent=''})
 function dismissMenu(){
  const menu=$('#menu')
  if(menu){menu.setAttribute('aria-expanded','false');$('nav').classList.remove('open')}
@@ -72,7 +72,7 @@ async function readVoices(){
  if(i<0)i=Math.floor(Date.now()/86400000)%rows.length
  function show(n){
   i=(n+rows.length)%rows.length
-  const v=rows[i],url=location.origin+'/voices?post='+v.ref
+  const v=rows[i],url=location.origin+'/voices?post='+v.ref;history.replaceState(null,'','/voices?post='+v.ref)
   $('#voicePage').innerHTML=tag('No. '+String(i+1).padStart(2,'0')+'   /   '+rows.length)+'<blockquote class="written">'+esc(v.body)+'</blockquote><strong>— '+esc(v.byline)+'</strong><div class="row">'+(rows.length>1?action('older','← Previous','link')+action('shuffle','Surprise me','link')+action('newer','Next →','link'):'')+action('shareVoice','Share','link')+action('saveVoice','Save quote','link')+action('expand','Read full screen','link')+'</div>'
   if(rows.length>1){$('#older').onclick=()=>show(i-1);$('#newer').onclick=()=>show(i+1);$('#shuffle').onclick=()=>show(i+1+Math.floor(Math.random()*(rows.length-1)))}
   $('#shareVoice').onclick=async()=>{if(navigator.share){try{await navigator.share({url})}catch{}}else{await navigator.clipboard.writeText(url);notify('Link copied')}}
@@ -126,7 +126,7 @@ async function diary(tools){
    btn.disabled=true
    try{
     stream=await navigator.mediaDevices.getUserMedia({audio:true})
-    if(!btn.isConnected)return stop()
+    if(!btn.isConnected||document.hidden)return stop()
     rec=new MediaRecorder(stream,{audioBitsPerSecond:48000})
     const parts=[]
     rec.ondataavailable=e=>parts.push(e.data)
@@ -142,7 +142,9 @@ async function diary(tools){
    }catch{stop();notify('Microphone unavailable. You can upload a recording instead.')}finally{btn.disabled=false}
   }
   f.elements.clip.onchange=()=>{recorded=null;box.lastChild.replaceChildren()}
-  window.addEventListener('pagehide',stop,{once:true});cleanup.push(stop)
+  const pauseRecording=()=>{if(document.hidden)stop()}
+  document.addEventListener('visibilitychange',pauseRecording)
+  window.addEventListener('pagehide',stop,{once:true});cleanup.push(()=>{stop();document.removeEventListener('visibilitychange',pauseRecording)})
  }
  form('#entryForm',async d=>{
   if(rec?.state==='recording')throw Error('Stop recording before submitting.')
@@ -204,6 +206,8 @@ async function studentExtras(){
  const spot=document.createElement('section')
  $('.secureDesk').after(spot)
  spot.innerHTML='<div class="breaklink">'+tag('Students only · 10 I')+link('recess','Lunch break ↗','serif')+'<p>A little masti between periods.</p></div><details id="uploadMe"><summary>My profile photo</summary><div></div></details>'
+ spot.insertAdjacentHTML('afterbegin','<div class="souvenir"><div>'+tag('Class 10 I · Keepsake')+'<h3>My yearbook page</h3><small>Your saved profile and stories you approved.</small></div>'+action('myPage','Preview & print','pill plain')+'</div>')
+ $('#myPage').onclick=studentBook
  const inner=spot.querySelector('#uploadMe div')
  async function draw(){
   const x=await api('portraitCheck')
@@ -258,12 +262,22 @@ function teacherBookButton(){
   const i=teachers.findIndex(t=>t.id===user.id)
   const html='<article class="memoryBook">'+tag('Army Public School · Lucknow / 2026–27')+'<h1>Dear '+esc(user.name)+',</h1><p class="pen">With love, from Class 10 I</p><section>'+tag('A line we’ll always remember')+'<h2>“'+esc(copy['quote'+i]||lessons[i][1])+'”</h2><p>'+esc(copy['remark'+i]||rubrics[i][3])+'</p></section>'+notes.map((n,j)=>'<section>'+tag('Letter '+String(j+1).padStart(2,'0'))+'<p class="written">'+esc(n.body)+'</p><b>— '+esc(nameOf(n.owner))+'</b></section>').join('')+'<p class="pen">Second floor, last corner. Beside the stairs.</p></article>'
   popup('<div class="row">'+action('keepBook','Print / Save PDF')+link('teachers?teacher='+i,'Review tributes ('+(entries.length-notes.length)+' pending)','link')+'</div><small>Only published tributes appear in your book. Students can write from your Teachers page.</small>'+html,true)
-  $('#keepBook').onclick=()=>{
+  $('#keepBook').onclick=printKeepsake
+ }
+}
+function printKeepsake(){
    const print=$('.memoryBook').cloneNode(true)
    print.id='memoryPrint';document.body.append(print)
    const clear=()=>print.remove()
    window.addEventListener('afterprint',clear,{once:true});$('dialog').addEventListener('close',clear,{once:true})
    window.print()
   }
- }
+async function studentBook(){
+ const id=user.id
+ const [photo,stories]=await Promise.all([api('image',{slot:100+Number(id.slice(4))}),api('friends',{id})])
+ const member=students.find(p=>p.id===id),profile=member.profile
+ const details=Object.entries(profileFields).filter(([key])=>profile[key]).map(([key,label])=>'<section>'+tag(label)+'<p class="written">'+esc(profile[key])+'</p></section>').join('')
+ const notes=stories.filter(n=>n.live).map(n=>'<section>'+tag('From '+nameOf(n.writer))+(n.nick?'<h3>'+esc(n.nick)+'</h3>':'')+'<p class="written">'+esc(n.story)+'</p></section>').join('')
+ popup('<div class="row">'+action('keepStudent','Print / Save PDF')+'</div><small>Private letters and pending suggestions are excluded. Keep this page for yourself.</small><article class="memoryBook">'+tag('Army Public School · L.B.S. Marg, Lucknow')+'<div class="pageHead">'+(photo.src?'<img alt="My portrait" src="'+esc(photo.src)+'">':'')+'<div><h1>'+esc(member.name)+'</h1>'+tag('Class 10 I / 2026–27')+'</div></div>'+details+notes+'<section><p class="pen">Second floor, last corner. Beside the stairs.</p><small>THE LAST BELL &nbsp; / &nbsp; APS LUCKNOW</small></section></article>',true)
+ $('#keepStudent').onclick=printKeepsake
 }

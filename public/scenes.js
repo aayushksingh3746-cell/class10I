@@ -12,14 +12,16 @@ async function memories(){
  $('.storyWrap').insertAdjacentHTML('beforebegin',chapterLinks())
  $('.postscript').insertAdjacentHTML('afterend','<section class="encore">'+tag('SST · An unexpected solo')+'<h2>Swasvit, mic tumhara.</h2><p>Shalini Ma’am ki class. Non-negative marks ke liye Swasvit ne gaana gaya. Us din answer sheet se zyada kaam awaaz aayi.</p>'+(isStudent()?link('recess','Lunch break →','link'):'')+'</section>')
  $('.postscript').insertAdjacentHTML('afterend','<div id="albums"></div>');albumView($('#albums'))
- const wrap=$('.storyWrap'),pics=[]
+ const wrap=$('.storyWrap'),pics=['4.jpg','3.jpg','0.jpg','1.jpg','2.jpg','5.jpg']
+ const gallery=()=>scenes.map((row,j)=>({src:pics[j],caption:copy['photo'+j]||row[0]}))
+ wrap.tabIndex=0;wrap.setAttribute('aria-label','Memory slideshow. Use left and right arrows.')
  let pos=0
  function draw(n){
   if(!wrap.isConnected)return
   pos=(n+6)%6
   const i=pos,src=pics[i],a=scenes[i],title=copy['photo'+i]||a[0]
   $('#scene').innerHTML='<div class="storyScene">'+(src?'<button id="zoom" aria-label="Open full photo"><img alt="'+esc(title)+'" src="'+esc(src)+'"><span>'+icon('up')+'</span></button>':'<div class="still">'+illustration(i===4?'film':'deskart')+'</div>')+'<div class="tell">'+tag('Scene 0'+(i+1)+' / 06')+'<h2>'+esc(title)+'</h2><p>'+esc(copy['scene'+i]||a[2])+'</p><strong>'+esc(copy['heading'+i]||a[1])+'</strong></div></div>'
-  if($('#zoom'))$('#zoom').onclick=()=>popup('<img alt="'+esc(title)+'" src="'+esc(src)+'"><p>'+esc(title)+'</p>',true)
+  if($('#zoom'))$('#zoom').onclick=()=>photoReader(gallery(),i,draw)
   all('[data-pic]').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
  }
  draw(Math.min(5,Math.max(0,parseInt(params.get('scene'))||0)))
@@ -30,8 +32,8 @@ async function memories(){
  wrap.ontouchstart=e=>start=e.touches[0]
  wrap.ontouchend=e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.clientX;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(t.clientY-start.clientY))draw(pos+(dx<0?1:-1));start=null}
  await Promise.all(scenes.map(async(_,i)=>{
-  const pic=await api('image',{slot:30+i})
-  pics[i]=pic.src||''
+  const pic=await api('image',{slot:30+i}).catch(()=>({}))
+  pics[i]=pic.src||pics[i]
   if(pos===i)draw(i)
  }))
 }
