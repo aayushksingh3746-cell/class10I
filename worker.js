@@ -17,23 +17,29 @@ export default {async fetch(req,env){
  if(url.pathname==='/api/health')return out({ready:!!await one("SELECT 1 FROM people WHERE id='admin' AND expires>unixepoch() AND digest IS NOT NULL")})
  check(url.pathname==='/api/vault'&&req.method==='POST'&&req.headers.get('Origin')===url.origin&&req.headers.get('content-type')==='application/json')
  check(Number(req.headers.get('content-length'))<470000,'File too large',413)
- const {op,id='',key='',proof='',value,slot}=await req.json()
+ const {op,id='',key='',proof='',value,slot,viewer}=await req.json()
  const cookie=req.headers.get('Cookie')?.match(/(?:^|; *)__Host-bell=([a-f0-9-]{72})(?:;|$)/)?.[1]
  const sid=await sha(cookie||'')
  const init=()=>q('CREATE TABLE IF NOT EXISTS bell_sessions(token TEXT PRIMARY KEY,owner TEXT,pass TEXT,until_at INTEGER)').run()
  if(op==='challenge'||op==='login'){
   const bad='Check your username and password or scan a current pass.'
-  const p=key?await one('SELECT * FROM people WHERE digest=? AND expires>unixepoch()',await sha(key)):
-    await one('SELECT * FROM people WHERE (id=? OR CAST(roll AS TEXT)=?) AND expires>unixepoch() AND digest IS NOT NULL',id,id)
-  check(p&&(!id||id===p.id||String(p.roll)===id),bad)
+  const normal=x=>String(x).trim().replace(/\s+/g,' ').toLowerCase()
+  const name=normal(id)
+  const rows=key?[await one('SELECT * FROM people WHERE digest=? AND expires>unixepoch()',await sha(key))]:
+    (await all('SELECT id,name,roll,digest FROM people WHERE expires>unixepoch() AND digest IS NOT NULL')).filter(r=>r.id===name||(r.id!=='admin'&&(normal(r.name)===name||r.roll!=null&&String(r.roll)===name)))
+  const p=rows[0]
+  check(rows.length===1&&p&&(!name||p.id===name||normal(p.name)===name||p.roll!=null&&String(p.roll)===name),bad)
   await q('CREATE TABLE IF NOT EXISTS diary_locks(id TEXT PRIMARY KEY,salt TEXT NOT NULL,verifier TEXT,tries INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0)').run()
   await q('INSERT OR IGNORE INTO diary_locks(id,salt) VALUES (?,?)',p.id,crypto.randomUUID()).run()
   const lock=await one('SELECT * FROM diary_locks WHERE id=?',p.id)
   if(op==='challenge')return out({id:p.id,salt:lock.salt,first:!lock.verifier})
-  check(/^[a-f0-9]{64}$/.test(proof),bad)
+  const initial=!lock.verifier&&p.id!=='admin'
+  if(!initial)check(/^[a-f0-9]{64}$/.test(proof),bad)
   check(lock.blocked<=Date.now()/1000,'Try again in ten minutes.',429)
   const hash=await sha(proof)
-  if(!lock.verifier){
+  if(initial){
+   check(key&&typeof key==='string'&&key.length===43,bad)
+  }else if(!lock.verifier){
    check(key&&value===true,'Use your first-login pass.')
    check((await q('UPDATE diary_locks SET verifier=? WHERE id=? AND verifier IS NULL AND EXISTS(SELECT 1 FROM people WHERE id=? AND digest=?)',hash,p.id,p.id,p.digest).run()).meta.changes,bad)
   }else if(hash!==lock.verifier){
@@ -41,18 +47,53 @@ export default {async fetch(req,env){
    check(false,bad)
   }
   await init()
+  const duration=p.id!=="admin"&&value?.remember===true?2592000:3600
   const secret=crypto.randomUUID()+crypto.randomUUID()
-  await db.batch([q('UPDATE diary_locks SET tries=0,blocked=0 WHERE id=?',p.id),q('DELETE FROM bell_sessions WHERE token=? OR until_at<=unixepoch()',sid),q('INSERT INTO bell_sessions VALUES(?,?,?,unixepoch()+3600)',await sha(secret),p.id,p.digest)])
-  headers['Set-Cookie']='__Host-bell='+secret+'; HttpOnly; Secure; Path=/; SameSite=Strict; Max-Age=3600'
+  await db.batch([q('UPDATE diary_locks SET tries=0,blocked=0 WHERE id=?',p.id),q('DELETE FROM bell_sessions WHERE token=? OR until_at<=unixepoch()',sid),q('INSERT INTO bell_sessions VALUES(?,?,?,unixepoch()+?)',await sha(secret),p.id,p.digest,duration)])
+  headers['Set-Cookie']='__Host-bell='+secret+'; HttpOnly; Secure; Path=/; SameSite=Strict; Max-Age='+duration
   return out({id:p.id})
  }
  if(op==='logout'){
   headers['Set-Cookie']='__Host-bell=; HttpOnly; Secure; Path=/; SameSite=Strict; Max-Age=0'
   if(cookie)await q('DELETE FROM bell_sessions WHERE token=?',sid).run()
+  if(value==='device'){
+   const dev=req.headers.get('Cookie')?.match(/(?:^|; *)__Host-classDevice=([a-f0-9-]{72})(?:;|$)/)?.[1]
+   if(dev){
+    await q('CREATE TABLE IF NOT EXISTS class_devices(token TEXT PRIMARY KEY,owner TEXT,pass TEXT,expiry INTEGER)').run()
+    await q('DELETE FROM class_devices WHERE token=?',await sha(dev)).run()
+   }
+   const r=out()
+   r.headers.append('Set-Cookie','__Host-classDevice=; HttpOnly; Secure; Path=/; SameSite=Strict; Max-Age=0')
+   return r
+  }
   return out()
  }
  const person=cookie&&await one('SELECT p.id,p.name FROM people p JOIN bell_sessions b ON b.owner=p.id AND b.pass=p.digest WHERE token=? AND b.until_at>unixepoch() AND p.expires>unixepoch()',sid)
  const me=person?.id,admin=me==='admin',t=teacher.test(me),s=student.test(me)
+ if(viewer&&op!=='start')check(viewer===me,'Account changed. Reopen the page before saving.',401)
+ const voices=()=>q("CREATE TABLE IF NOT EXISTS voices(owner TEXT PRIMARY KEY,ref TEXT UNIQUE,body TEXT,byline TEXT,state TEXT)").run()
+ if(op==='voices'){
+  await voices()
+  return out(await all("SELECT ref,body,byline FROM voices WHERE state='live' ORDER BY rowid DESC"))
+ }
+ if(['diary','entryMedia','sendEntry','editEntry'].includes(op)){
+  await q("CREATE TABLE IF NOT EXISTS bell_diary(ref TEXT PRIMARY KEY,owner TEXT,day TEXT,title TEXT,body TEXT,kind TEXT,media TEXT,audience TEXT,live INTEGER)").run()
+  if(op==='diary')return out(await all("SELECT ref,day,title,body,kind,audience,live,owner=? AS mine FROM bell_diary WHERE (live=1 AND (audience='public' OR ?=1)) OR owner=? OR ?=1 ORDER BY day DESC,rowid DESC LIMIT 200",me||'',person?1:0,me||'',admin?1:0))
+  if(op==='entryMedia')return out(await one("SELECT media FROM bell_diary WHERE ref=? AND ((live=1 AND (audience='public' OR ?=1)) OR owner=? OR ?=1)",id,person?1:0,me||'',admin?1:0)||{})
+  check(person)
+  if(op==='editEntry'){
+   if(value==='delete')await q('DELETE FROM bell_diary WHERE ref=? AND (owner=? OR ?=1)',id,me,admin?1:0).run()
+   else{check(admin);await q('UPDATE bell_diary SET live=? WHERE ref=?',value==='publish'?1:0,id).run()}
+   return out()
+  }
+  const {day,title,body,media='',audience,consent}=value
+  check(consent&&['public','class'].includes(audience)&&/^20\d\d-\d\d-\d\d$/.test(day)&&title.trim()&&title.length<=90&&body.trim()&&body.length<=900)
+  const kind=!media?'text':validImage(media)?'photo':'audio'
+  if(kind==='audio')check(media.length<420000&&/^data:audio\/(webm|mp4|mpeg|ogg|wav);base64,[A-Za-z0-9+/]+=*$/.test(media),'Use a shorter audio clip.')
+  check(admin||(await one('SELECT count(*) AS n FROM bell_diary WHERE owner=?',me)).n<12,'Please remove an older contribution first.')
+  await q('INSERT INTO bell_diary VALUES(?,?,?,?,?,?,?,?,0)',crypto.randomUUID(),me,day,title.trim(),body.trim(),kind,media,audience).run()
+  return out()
+ }
  if(op==='start')return out({user:person||null,cover:await cfg(2)})
  if(op==='image'&&[10,11,12].includes(slot)){
   const photo=await cfg(slot)
@@ -60,6 +101,32 @@ export default {async fetch(req,env){
   return out(slot>10?{src:ride[slot-11],access:'public',original:true}:{})
  }
  check(admin||s||t,'Please sign in again.',401)
+ if(op==='session')return out({id:me})
+ if(op==='passwordInfo'||op==='passwordChange'||op==='forget'){
+  check(s||t)
+  const lock=await one('SELECT * FROM diary_locks WHERE id=?',me)
+  if(op==='passwordInfo')return out({salt:lock.salt,first:!lock.verifier})
+  if(op==='passwordChange'){
+   check(lock.blocked<=Date.now()/1000,'Try again in ten minutes.',429)
+   const good=lock.verifier?await sha(proof)===lock.verifier:!!proof&&!!await one('SELECT id FROM people WHERE id=? AND digest=?',me,await sha(proof))
+   if(!good){
+    await q('UPDATE diary_locks SET blocked=CASE WHEN tries>=4 THEN unixepoch()+600 ELSE blocked END,tries=(tries+1)%5 WHERE id=?',me).run()
+    check(false,'Current password is incorrect.')
+   }
+   check(typeof value==='string'&&value.trim().length>=8&&value.length<=128&&!['class10thi',person.name.toLowerCase(),me].includes(value.trim().toLowerCase()),'Choose a different password with 8 or more characters.')
+   const salt=crypto.randomUUID(),enc=new TextEncoder()
+   const mat=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits'])
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:enc.encode(salt)},mat,256)
+   const verifier=await sha(Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join(''))
+   const changed=await q('UPDATE diary_locks SET verifier=?,salt=?,tries=0,blocked=0 WHERE id=? AND salt=? AND EXISTS (SELECT 1 FROM bell_sessions WHERE token=? AND owner=?)',verifier,salt,me,lock.salt,sid,me).run()
+   check(changed.meta.changes,'Please sign in again.',401)
+  }
+  await q('CREATE TABLE IF NOT EXISTS class_devices(token TEXT PRIMARY KEY,owner TEXT,pass TEXT,expiry INTEGER)').run()
+  await db.batch([q('DELETE FROM class_devices WHERE owner=?',me),q('DELETE FROM bell_sessions WHERE owner=?',me)])
+  const r=out()
+  for(const k of ['bell','classDevice'])r.headers.append('Set-Cookie','__Host-'+k+'=; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=0')
+  return r
+ }
  if(op==='image'){
   check(Number.isInteger(slot)&&(slot>=21&&slot<=29||slot>=30&&slot<=35||slot>=101&&slot<=144))
   const row=await one('SELECT links FROM config WHERE id=?',slot)
@@ -72,6 +139,102 @@ export default {async fetch(req,env){
   return out({members:members.map(m=>({...m,profile:JSON.parse(m.profile||'{}')})),notes,copy:await cfg(3),links:await cfg(1)})
  }
  const clean=(str,n=500)=>String(str||'').trim().slice(0,n)
+ if(op==='recess'||op==='recessPick'){
+  check(s)
+  const games=[
+   {label:'After school · TPTL',title:'Momos paanch logon ke…',story:'Sujal, Ayush, Ayushman, Kaustubh aur Roshan. Plate sabki, paise Ayush ke. Bhai, agli baar split kar lein?',ask:'Agli plate ka kya scene hai?',options:['Iss baar meri taraf se','Split karte hain','Ayush ko treat do!']},
+   {label:'Lunch ke baad',title:'Bhai, ghoomne ka mann kar raha hai.',story:'Lunch khatam. Kisi ne timetable dekha. Agla period Shalini Ma’am ya Ritesh Sir ka. Bas ussi waqt poora school ghoomne ka mann kyun karta hai?',ask:'Bell bajne se pehle?',options:['Ek corridor round','Bottle bharne chalein?','Main toh seat pe hoon']},
+   {label:'Last corner · Card table',title:'Ma’am, ek aur round?',story:'Shonali Ma’am ke saath UNO. Ek card bacha aur poori class ko bas ek hi kaam yaad tha — dekhna kisne UNO nahi bola.',ask:'Last card. Kya karoge?',options:['UNO!','Reverse','Chup chaap nikal lo']},
+   {label:'SST · Special performance',title:'Swasvit, mic tumhara.',story:'Shalini Ma’am ki class mein Swasvit ne non-negative marks ke liye gaana gaya. Us din marks bachane ka syllabus musical tha.',ask:'Audience ki taraf se?',options:['Once more!','Full marks, Ma’am','Main chorus mein hoon']}
+  ]
+  await q('CREATE TABLE IF NOT EXISTS recess_picks(owner TEXT,game INTEGER,pick INTEGER,PRIMARY KEY(owner,game))').run()
+  if(op==='recessPick'){
+   check(Number.isInteger(slot)&&games[slot])
+   if(value===null)await q('DELETE FROM recess_picks WHERE owner=? AND game=?',me,slot).run()
+   else{
+    check(Number.isInteger(value)&&games[slot].options[value])
+    await q('INSERT OR REPLACE INTO recess_picks VALUES(?,?,?)',me,slot,value).run()
+   }
+  }
+  return out({games,picks:await all('SELECT * FROM recess_picks ORDER BY rowid')})
+ }
+ if(['portraitRequest','portraitQueue','portraitCheck','portraitReview'].includes(op)){
+  await q('CREATE TABLE IF NOT EXISTS pending_pics(owner TEXT PRIMARY KEY,ref TEXT UNIQUE,src TEXT)').run()
+  if(op==='portraitRequest'){
+   check(s)
+   if(value===null)await q('DELETE FROM pending_pics WHERE owner=?',me).run()
+   else{
+    check(validImage(value))
+    await q('INSERT OR REPLACE INTO pending_pics VALUES(?,?,?)',me,crypto.randomUUID(),value).run()
+   }
+  }else if(op==='portraitCheck'){
+   check(s||admin&&student.test(id))
+   return out(await one('SELECT ref,src FROM pending_pics WHERE owner=?',s?me:id)||{})
+  }else{
+   check(admin)
+   if(op==='portraitQueue')return out(await all('SELECT owner FROM pending_pics ORDER BY rowid'))
+   check(student.test(id)&&value.ref)
+   const writes=[]
+   if(value.allow===true)writes.push(q('INSERT OR REPLACE INTO config(id,links) SELECT ?,src FROM pending_pics WHERE owner=? AND ref=?',100+Number(id.slice(4)),id,value.ref))
+   writes.push(q('DELETE FROM pending_pics WHERE owner=? AND ref=?',id,value.ref))
+   await db.batch(writes)
+  }
+  return out()
+ }
+ if(['friends','suggest','decide','nickVote','nickChoose'].includes(op)){
+  check(student.test(id))
+  await q("CREATE TABLE IF NOT EXISTS class_stories(ref TEXT PRIMARY KEY,writer TEXT,subject TEXT,nick TEXT,story TEXT,live INTEGER,UNIQUE(writer,subject))").run()
+  await q('CREATE TABLE IF NOT EXISTS nick_votes(voter TEXT,subject TEXT,ref TEXT,PRIMARY KEY(voter,subject))').run()
+  if(op==='friends')return out(await all(`SELECT c.*,
+    (SELECT count(*) FROM nick_votes v WHERE v.ref=c.ref) AS votes,
+    EXISTS(SELECT 1 FROM nick_votes v WHERE v.ref=c.ref AND voter=?) AS voted
+    FROM class_stories c WHERE subject=? AND (live=1 OR subject=? OR writer=?) ORDER BY rowid DESC`,me,id,me,me))
+  if(op==='nickVote'||op==='nickChoose'){
+   check(s)
+   if(op==='nickVote'){
+    check(id!==me)
+    if(value===null)await q('DELETE FROM nick_votes WHERE voter=? AND subject=?',me,id).run()
+    else check((await q("INSERT OR REPLACE INTO nick_votes SELECT ?,subject,ref FROM class_stories WHERE subject=? AND ref=? AND live=1 AND nick<>''",me,id,value).run()).meta.changes)
+   }else{
+    check(id===me)
+    check((await q("UPDATE people SET profile=json_set(COALESCE(NULLIF(profile,''),'{}'),'$.nick',c.nick) FROM class_stories AS c WHERE people.id=? AND subject=people.id AND c.ref=? AND c.live=1 AND c.nick<>''",me,value).run()).meta.changes)
+   }
+   return out()
+  }
+  check(s)
+  if(op==='suggest'){
+   const nick=clean(value.nick,40),story=clean(value.story,750)
+   check(me!==id&&(nick||story),'Write a story or a nickname.')
+   await q('INSERT OR REPLACE INTO class_stories VALUES(?,?,?,?,?,0)',crypto.randomUUID(),me,id,nick,story).run()
+  }else{
+   const edit=value.approve?
+    q('UPDATE class_stories SET live=1 WHERE ref=? AND subject=? AND subject=?',value.ref,id,me):
+    q('DELETE FROM class_stories WHERE ref=? AND subject=? AND (subject=? OR writer=?)',value.ref,id,me,me)
+   check((await edit.run()).meta.changes,'This entry changed. Reopen the page.')
+  }
+  return out()
+ }
+ if(['myVoice','writeVoice','voiceQueue','reviewVoice'].includes(op)){
+  await voices()
+  if(op==='myVoice'||op==='writeVoice'){
+   check(s)
+   if(op==='myVoice')return out(await one('SELECT * FROM voices WHERE owner=?',me)||{})
+   if(!value)await q('DELETE FROM voices WHERE owner=?',me).run()
+   else{
+    const body=clean(value.body,1200)
+    check(body&&['private','class','pending'].includes(value.state),'Write a thought first.')
+    const byline=value.credit==='full'?person.name:person.name.trim().split(/\s+/)[0]
+    check(value.state!=='pending'||value.consent===true)
+    await q('INSERT OR REPLACE INTO voices VALUES(?,?,?,?,?)',me,crypto.randomUUID(),body,byline,value.state).run()
+   }
+  }else{
+   check(admin)
+   if(op==='voiceQueue')return out(await all("SELECT * FROM voices WHERE state IN ('pending','live') ORDER BY rowid DESC"))
+   check((await q("UPDATE voices SET state=? WHERE ref=? AND state IN ('pending','live')",value===true?'live':'private',id).run()).meta.changes,'This submission changed. Refresh before reviewing.')
+  }
+  return out()
+ }
+ if(op==='classVoices'){await voices();return out(await all("SELECT byline,body FROM voices WHERE state='class'"))}
  if(['messages','post','moderate'].includes(op)){
   await q('CREATE TABLE IF NOT EXISTS legacy_posts(ref TEXT PRIMARY KEY,owner TEXT,dest TEXT,body TEXT,live INTEGER,UNIQUE(owner,dest))').run()
   if(op==='messages')return out(await all('SELECT * FROM legacy_posts WHERE live=1 OR owner=? OR dest=? OR ?=1 ORDER BY rowid DESC',me,me,admin?1:0))
@@ -110,6 +273,26 @@ export default {async fetch(req,env){
   return out()
  }
  if(op==='directory')return out((await all('SELECT id FROM config WHERE id BETWEEN 101 AND 144')).map(r=>r.id))
+ if(op==='activate'){
+  check(admin&&Array.isArray(value)&&value.length>0&&value.length<=53)
+  const normal=n=>n.toLowerCase().replace(/[^a-z]/g,'').replace(/(maam|sir)$/,'')
+  const roster=await all('SELECT id,name FROM people')
+  const seen=new Set()
+  for(const r of value){
+   check((student.test(r.id)||teacher.test(r.id))&&/^[a-f0-9]{64}$/.test(r.digest)&&!seen.has(r.id)&&!seen.has(r.digest))
+   const member=roster.find(m=>m.id===r.id)
+   check(member&&normal(member.name)===normal(r.name),'Name mismatch for '+r.id+'. Use People & QR to issue a matching replacement.')
+   seen.add(r.id);seen.add(r.digest)
+  }
+  await q('CREATE TABLE IF NOT EXISTS issued_cards(digest TEXT PRIMARY KEY)').run()
+  const packed=JSON.stringify(value)
+  const changed=await db.batch([
+   q("UPDATE people SET digest=json_extract(entry.value,'$.digest'),expires=unixepoch()+31536000 FROM json_each(?) AS entry WHERE people.id=json_extract(entry.value,'$.id') AND NOT EXISTS(SELECT 1 FROM diary_locks WHERE id=people.id AND verifier IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM issued_cards WHERE digest=json_extract(entry.value,'$.digest')) RETURNING people.id",packed),
+   q("INSERT OR IGNORE INTO issued_cards SELECT json_extract(value,'$.digest') FROM json_each(?)",packed),
+   q("DELETE FROM bell_sessions WHERE NOT EXISTS(SELECT 1 FROM people WHERE people.id=bell_sessions.owner AND people.digest=bell_sessions.pass)")
+  ])
+  return out({ids:changed[0].results.map(r=>r.id)})
+ }
  if(op==='reset'||op==='batchPass'){
   check(admin)
   const rows=op==='reset'?[{id,digest:value}]:value

@@ -1,46 +1,36 @@
-# Last Bell • APS Lucknow • Class 10 I • 2026–27
+# Last Bell v4 · Lunch break edition
 
-## Upgrade from the working Class 10 I Worker
+For an existing V3 installation, merge Last-Bell-v4-Patch.zip into the repository root. Preserve existing images and the Worker configuration. The full archive is an alternative for the existing Cloudflare Worker and D1 roster. Never upload private pass files. Previously issued V3 cards and personal passwords stay valid. Skip activation if already done.
 
-1. Back up the old project and D1 first. Keep photos you previously replaced inside public/. Leave the existing database in place. Do not run setup again.
-2. Extract the ZIP. Replace the old public folder as a whole. Put public/, worker.js and wrangler.jsonc at the root of the private GitHub repository connected to class10i. Keep any custom routes or bindings. Commit together to main. No functions/ folder is needed. Keep your setup file and offline preview out of GitHub.
-3. This project uses the class10i Worker and the DB binding for class10i-db. Keep the build command empty and deploy command set to npx wrangler deploy. Use the Worker domain. GitHub Pages alone cannot run the server.
-4. Open /api/health on your domain. A true result means the database has a current admin pass. If false, check the binding and admin expiry. For an empty database only, follow the private setup instructions. Do not reset an existing roster.
-5. Open /admin with your existing username admin and password. For a first sign-in enter admin and the private 43-character setup code, then set a personal password. Old sessions end during the upgrade. Sign-in lasts one hour. Use Sign out on shared devices.
-6. Confirm the overview shows 44 students and 9 teachers. The Worker adds Alka Srivastava on the first admin visit if the original eight teachers are present and her t_9 record is missing.
+## New in this release
 
-## How to use it
+- Students can open My Desk → Lunch break. The Worker sends the four memories and signed replies only to students. Select a response again to withdraw it. Teachers, admin accounts and guests cannot read this section through the website. A database or hosting operator has infrastructure access. Students can still share screenshots.
+- UNO and Swasvit’s SST performance also appear in Memories. The TPTL bill and after-lunch jokes are limited to Lunch break. Old custom content in D1 is preserved. Check Admin → Memories and Teacher reports for old overrides.
+- Open a classmate in Our Class. Their approved nickname suggestions can receive one vote per student for that profile. Change the vote or undo it. The student featured can choose any approved nickname from My Desk or type a different nickname in Edit my class page. Votes never change a profile automatically.
+- New Voices contributions require first-name or full-name credit. Previous anonymous submissions stay anonymous unless their writer resubmits. Public publishing still requires permission and committee review.
+- My Desk → My profile photo accepts a student’s own photo for committee review. Open Admin → Student photos to approve or decline. Approved portraits are for signed-in members.
+- Students write signed tributes on each teacher’s page. The teacher or committee reviews them. Teacher My Desk → My memory book includes published tributes addressed to that teacher, a class remark and a quote. Print or save as PDF.
 
-- Admin has its own navigation. On a phone use the dropdown. Homepage edits public titles and the three slides. Teacher reports edits each portrait, catchphrase, grades, class remarks and signature. Memories edits six pictures, their captions, awards and farewell. Each photo has a separate Save photo button. View page opens the updated page. Other devices see edits on reload.
-- Give each person their own QR from People & QR. First-time users can scan with their phone camera or enter the printed username and temporary password. Download the QR and separately record the temporary password before closing the dialog. Share privately. A QR opens a confirmation screen. After first use the personal password is required. Replacement QR codes cancel old sessions but keep personal passwords. There is no public password recovery.
-- Teachers write from My desk. A letter remains a draft until Publish is checked. Saving an empty message with confirmation deletes it. Students edit only their own profile. The class can see published profiles, signed shirts, teacher portraits, memories and batch letters. Members can message the committee through Contact. Configure group and photo links before sharing.
-- One-to-one messages are filtered server-side. Database owners and operators with D1 access can read storage. This is not end-to-end encryption. Only upload photos you have permission to share. Strip sensitive information from text. Do not commit names, private pictures, setup SQL, credentials or QR passes.
-- The site keeps D1 profiles, notes, photos, access credentials and shared links compatible with the previous people/notes/config/feedback schema. The public heading and layout are new. Review all content before giving out passes. Fallback imagery is illustrative. See public/photos.txt for credits.
-- Local development uses npx wrangler dev and a separate local D1 database. For a simple offline tour, open Last-Bell-Legacy-Preview.html instead. Its sample data is temporary. No real credentials are needed in the tour.
 
-## Annual edition
+## Deploy
+1. Back up your repository and D1 database. Keep your private card pack outside the repo. Only upload the contents of Last-Bell-v4.zip to your private GitHub project. Keep public/ intact. Preserve existing custom routes, D1 binding DB, and custom assets.
+2. Deploy with npx wrangler deploy using the existing Worker integration. No new setup SQL. This upgrade needs the existing people, notes, feedback and config tables and admin credentials. The Worker creates its extra tables automatically.
+3. Check /api/health for ready, then open /admin with your existing administrator password. Confirm 44 students and nine teachers. The new class login replaces the shared starter. Current personal passwords are preserved.
 
-The two original group photos are bundled in worker.js and are public homepage defaults. Publish only with permission from those pictured. Keep your source repository private. Existing D1 overrides take priority. To use the supplied photo on a previously edited slide, back up the custom picture first, then choose Restore default in Homepage. Restoring the default re-enables its public photo. The class-only album has separate overrides for each of six scenes.
+## Activate cards
+Use the same domain as on the private cards. Open Admin → People & QR → Activate printed cards and choose Activate.json locally. Check every name and ID. Deselect anyone whose pass should remain unchanged. Previously personalised accounts and mismatched names are skipped. Activation cancels selected old QR passes and sessions. One pack can activate each card only once. Take note of the activated IDs before closing. Distribute only the matching individual card to its owner.
+If a name differs, issue a new pass from People & QR for that person. For a lost card, verify the person first. Revoke or replace their card. Reset forgotten password also clears the personal password. Print a new pass immediately. Anyone with a fresh card can open that person's account until they set a password. Never share the entire pack, PDF or repository with classmates.
 
-Teachers → choose a teacher → Print report saves the current tribute using the browser print dialog. Student suggestions arrive in Admin → Inbox, identified by sender. They do not publish automatically. Edit each card under Teacher reports, check the preview, then Save changes. The original grades and comments are playful writing prompts, not survey results or official assessments. Keep names and photos in D1. The two teacher and memory section illustrations are generated artwork. Homepage pictures are supplied photos.
+## Sign in
+Open /login. Enter the full name on the card or its ID with the printed password. Starter codes ignore case, spaces and hyphens. You can also upload, drop or paste a card image or scan the QR on your own device. Tap Continue. Personal devices can stay signed in for 30 days. Leave this off on shared devices and always sign out. Sessions otherwise last one hour. Passes expire in a year.
+My desk → Change password takes the current printed password and a new password of 8 or more characters. After changing it, use your new password, including when scanning the QR.
 
-The offline tour contains both group photographs and sample member accounts. Keep the preview file off the production website. No new SQL or setup step is needed for the existing Last Bell installation.
+## Publishing
+- Our Class → select a classmate → Add a story or nickname. Each writer has one editable suggestion per classmate. The person featured can approve it for the class or remove it from My Desk. Editing requires new approval. This never overwrites their own profile.
+- My desk → Voices of 10 I is separate from the existing class profile. Students can limit their thought to themselves or classmates, or request public publication with a chosen credit. Review in Admin → Student voices. Removing or editing a thought unpublishes it. Downloads and shared copies cannot be recalled.
+- School diary accepts dated text, one photograph or a short recording. Approve only with consent for the specified audience. Media is reviewed in Admin → School diary. The school diary and public voices do not expose class-only submissions to guests.
+- Teacher report defaults include class recollections. Existing admin edits take priority. Confirm spellings and sensitive personal details with staff before publication. Keep the two bundled public group photos only with permission.
+- Admin and database owners are trusted operators. D1 is not end-to-end encrypted. Keep D1 exports private. Home-screen installation depends on browser support. Offline mode shows a static reconnect page only.
 
-## Legacy edition
-
-Use the existing Annual Edition D1 binding. No new secrets, setup SQL or replacement passes are needed. On first use the Worker adds legacy_posts for appreciation and legacy_frames for photo albums. Use the existing login for /admin. Keep the supplied school and group photos public only while everyone pictured has given permission.
-
-- Home → Ring the school bell plays a short chime on request. Skip dismisses it. The music control is independent.
-- Teachers → choose a teacher → Save PDF downloads a one-page tribute. Print report uses your browser. Edited grades, signatures and remarks come from Teacher reports. Besties switches between the first two teachers.
-- Teacher appreciation and private report suggestions have different destinations. Appreciation is visible to the sender, recipient and committee until published by the teacher or an admin. A published tribute is readable by the batch. A new note from the same student replaces the old one and needs fresh approval. Suggestions go to the committee inbox.
-- Open Class exercises or The final bell from Home or Memories. Both require membership. The last screen shows the actual D1 roster. Pause, skip and replay are available.
-- Admin → Homepage includes a live preview. Teacher reports includes a draft preview. Student photos controls portraits. Photo albums publishes a photo into an existing or new named album under Memories. Moderation publishes or removes appreciation.
-- People & QR → Print QR passes in bulk. Check the selected people before generating. Old QR codes and sessions for those people stop working. Print or save the private slips immediately. Distribute one per recipient and protect the file.
-- Only use Reset forgotten password after in-person identity verification. Reset cancels the prior QR, password and sessions. Keep the new slip private. The new holder can set a password and access that account's letters. A normal QR replacement preserves the password.
-- Backups exports content as JSON for reference. It excludes private letters, credentials, the committee inbox and pending posts. The JSON is not a complete database restore. For full D1 backup use an authorised Cloudflare owner account from the project folder with Wrangler signed in. Store the SQL outside GitHub. Use a new filename each time.
-
-    npx wrangler d1 export class10i-db --remote --output=../class10i-backup.sql
-
-See https://developers.cloudflare.com/d1/best-practices/import-export-data/
-
-Test after deploying with two different browsers. Verify 44 students, nine teachers, a sample PDF, the quiz and one approved tribute before issuing bulk passes. Offline preview accounts and edits only last for the open page. Live credentials, QR generation and recovery require the Worker.
+## Check the deployment
+Use a spare test account and a private browser. Verify sign-in, a card upload, password change, class-only visibility, withdrawal and sign-out. Confirm camera and microphone permissions on actual phones. The build was tested with local SQLite and simulated Worker requests, not your production D1.
