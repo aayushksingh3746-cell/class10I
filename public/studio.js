@@ -1,4 +1,6 @@
 const sections={overview:['Overview','grid',''],passes:['People & QR','qr','batch'],home:['Homepage','house',''],faculty:['Teacher reports','user','teachers'],album:['Memories','photo','memories'],links:['Contact links','book','contact'],inbox:['Inbox','mail','contact'],albums:['Photo albums','photo','memories'],portraits:['Student photos','user','batch'],review:['Moderation','book','batch'],export:['Backups','grid','']}
+sections.voices=['Student voices','book','voices']
+sections.diary=['School diary','book','diary']
 async function studio(){
  const tab=Object.hasOwn(sections,params.get('tab'))?params.get('tab'):'overview'
  const entries=Object.entries(sections)
@@ -8,7 +10,9 @@ async function studio(){
  $('#exit').onclick=$('#leave').onclick=logout
  $('#manage').onchange=e=>location.assign(go(jump(e.target.value)))
  const tools=$('#tools')
- if(tab==='portraits')return studentPhotos(tools)
+ if(tab==='diary')return diary(tools)
+ if(tab==='voices')return reviewVoices(tools)
+ if(tab==='portraits'){await studentPhotos(tools);return photoQueue(tools)}
  if(tab==='albums')return albumEditor(tools)
  if(tab==='review')return moderation(tools)
  if(tab==='export')return backup(tools)
@@ -51,8 +55,8 @@ async function studio(){
     let src=img.src==='0.jpg'?'':img.src||''
     let revision=0
     article.insertAdjacentHTML('beforeend','<small class="saveState" role="status"></small>')
-    if($('#pub'))$('#pub').onchange=()=>mark(article,true)
-    $('#file').addEventListener('change',()=>{mark(article,true);$('#consent').checked=false})
+    if($('#pub'))$('#pub').onchange=()=>{$('#consent').checked=false;mark(article,true)}
+    $('#file').addEventListener('change',()=>{mark(article,true);$('#consent').checked=false;if($('#pub'))$('#pub').checked=false})
     $('#file').onchange=async e=>{
      const f=e.target.files[0],b=$('#upload'),shot=$('#shot')
      if(!f)return
@@ -128,10 +132,11 @@ async function passes(el){
  const data=await api('access')
  el.innerHTML='<p>Choose one person. A replacement QR cancels their old pass and sessions. Existing passwords stay the same.</p>'+search+'<div id="people" class="card"></div>'
  el.insertAdjacentHTML('afterbegin',action('bulk','Print QR passes in bulk','pill plain'));$('#bulk').onclick=()=>bulk(data,el)
+ installActivation(el,data)
  filter('#find',q=>{
   $('#people').innerHTML=book.members.filter(p=>matches(p,q)).map(p=>{
    const a=data.find(a=>a.id===p.id)
-   return '<button class="bar jump" style="width:100%;text-align:left" data-key="'+p.id+'"><div><b>'+esc(p.name)+'</b><small>'+p.id+' · '+(a?.active&&a.expires>Date.now()/1000?a.claimed?'Active':'Waiting for first login':'Inactive')+'</small></div>'+icon('qr')+'</button>'
+   return '<button class="bar jump" style="width:100%;text-align:left" data-key="'+p.id+'"><div><b>'+esc(p.name)+'</b><small>'+p.id+' · '+(a?.active&&a.expires>Date.now()/1000?a.claimed?'Personal password':'Starter password':'Inactive')+'</small></div>'+icon('qr')+'</button>'
   }).join('')||'No matches.'
   all('[data-key]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.key,a=data.find(x=>x.id===id)
@@ -143,11 +148,9 @@ async function passes(el){
     if(!confirm('Replace this person’s current pass?'))return
     const b=e.currentTarget;b.disabled=true
     try{
-     const temp=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>'23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%32]).join('')
-     const key=await temporary(id,temp)
-     const png=await PassQR.toDataURL(location.origin+'/#k='+key,{width:520,margin:4})
-     await api('pass',{id,value:hex(await hash(key))})
-     popup(tag(id)+'<h3>'+esc(nameOf(id))+'</h3><img width="260" src="'+png+'" alt="QR"><p>'+(a.claimed?'Use your existing password.':'Temporary password · <b>'+temp+'</b>')+'</p><a href="'+png+'" download="'+id+'.png" class="pill">Download QR</a><p>Share privately. This screen appears once.</p>')
+     const item=await passInfo(id,a.claimed)
+     await api('pass',{id,value:item.digest})
+     showTickets([item])
      await passes(el)
     }finally{b.disabled=false}
    }

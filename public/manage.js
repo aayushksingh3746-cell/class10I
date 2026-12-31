@@ -88,10 +88,10 @@ function backup(el){
  }
 }
 async function passInfo(id,claimed){
- const str=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>'23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%32]).join('')
+ const str=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%32]).join('')
  const key=await temporary(id,str)
  const code=await PassQR.toDataURL(location.origin+'/#k='+key,{width:440,margin:4})
- return {id,digest:hex(await hash(key)),html:'<div class="ticket"><strong>'+esc(nameOf(id))+'</strong><img src="'+code+'" alt="Personal QR"><b>'+id+'</b><div>'+(claimed?'Keep your current password':str)+'</div></div>'}
+ return {id,digest:hex(await hash(key)),html:'<div class="ticket"><small>LAST BELL · APS LUCKNOW · X–I</small><strong>'+esc(nameOf(id))+'</strong><img src="'+code+'" alt="Personal QR"><b>'+id+'</b><div>'+(claimed?'Keep your current password':'Starter password · '+str.match(/.{4}/g).join('-'))+'</div><small>Scan and continue or use your name at '+esc(location.host)+'/login</small><br><a download="'+id+'-QR.png" href="'+code+'">Save QR image</a></div>'}
 }
 function showTickets(list){
  popup('<div class="printBar"><h3>Private passes</h3><p>Print now and distribute each slip separately. Closing this window discards the displayed codes.</p>'+action('printBatch','Print / Save PDF')+'</div><div class="tickets">'+list.map(p=>p.html).join('')+'</div>',true)

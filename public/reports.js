@@ -5,9 +5,9 @@ const rubrics=[
  ['Predicting test-day attendance','Turning revision into a quiz','Remembering our study hours','Sir, you knew who was missing before you opened the register. We owe you a full house for one quiz.'],
  ['Spotting a bottle from the board','Getting us to draw mind maps','Making geography stick','Ma’am, we can still hear “Paani neeche rakho” every time a bottle lands on a desk.'],
  ['Finding just the right PYQ','Making us underline keywords','Clearing last-minute doubts','Sir, somewhere between “kal copy” and that last PYQ, Chemistry started making sense.'],
- ['Making Physics feel like games','Hosting Werewolf','Keeping hope alive with “agli baar”','Sir, for one period even the quietest bench had an argument ready. Thank you for Werewolf.'],
- ['Explaining the Confusion Matrix','Making Bag of Words memorable','Taking our questions seriously','Sir, if we made a Bag of Words for 10 I, “Sir”, “games” and “please” would be right on top.'],
- ['Giving every idea a hearing','Making room for a sales pitch','Getting us to speak up','Ma’am, if the Marketing half ever needs a product to pitch, we’ve got one. One extra games period.']
+ ['Making Physics feel like games','Getting us to practise numericals','Keeping hope alive with “agli baar”','Sir, we asked for games before you could say “Copy nikalo”. Thank you for always hearing us out.'],
+ ['Explaining the Confusion Matrix','Making Bag of Words memorable','Answering “Sir?” with a smiling “Haan, sir!”','Sir, if we made a Bag of Words for 10 I, “Sir”, “games” and “please” would be right on top.'],
+ ['Catching answers to the wrong question','Making room for a sales pitch','Getting us to speak up','Ma’am, if the Marketing half ever needs a product to pitch, we’ve got one. One extra games period.']
 ]
 const defaultMarks=['A+','10/10','∞']
 const reportFields=i=>rubrics[i].slice(0,3).flatMap((r,j)=>[['skill'+i+j,'Criterion '+(j+1),r,'text',75],['mark'+i+j,'Grade '+(j+1),defaultMarks[j],'text',14]]).concat([['remark'+i,'Class remarks',rubrics[i][3],'area',450],['signed'+i,'Signed by','Class 10 I','text',60]])

@@ -6,7 +6,7 @@ function chapterLinks(){
  return '<div class="chapters">'+[['quiz','01','Class exercises'],['memories','02','Class memories'],['farewell','03','The final bell']].map(([r,n,t])=>link(r,'<small>'+n+'</small>'+t+icon('up'),route===r?'chosen':'')).join('')+'</div>'
 }
 function decorateHome(){
- $('.chapter').insertAdjacentHTML('beforeend',chapterLinks())
+ $('.chapter').insertAdjacentHTML('beforeend',chapterLinks()+'<div class="bar diaryCall"><div>'+tag('Open to everyone · 2026–27')+'<h2>Second floor, last corner.</h2><p>44 students. Nine teachers. Two electives. One very optimistic request for games.</p></div><div class="stack">'+link('voices','Read student thoughts →','link')+link('diary','Open our school diary →','link')+'</div></div>')
  const hero=$('.hero')
  $('.end').insertAdjacentHTML('beforeend',link('farewell','Watch the closing credits '+icon('arrow'),'pill plain'))
  hero.insertAdjacentHTML('beforeend','<div class="bellIntro">'+action('ring','Ring the school bell','')+action('skipBell','Skip','')+'</div>')
@@ -63,7 +63,7 @@ async function messages(id,target){
 }
 const exercises=[
  ['Predict attendance on the day of a Maths class test.',['All 44 present','A suspicious dip','Extra students arrive'],'Ritesh Sir already solved this one. “Aaj test hai, isliye bacche nahi aaye.”',1],
- ['Convert “agli baar” to minutes.',['60 minutes','One lunch break','Insufficient data'],'Himanshu Sir never specified which period. We did get Werewolf, though.',2],
+ ['Convert “agli baar” to minutes.',['60 minutes','One lunch break','Insufficient data'],'Himanshu Sir never specified which period. We kept asking every period.',2],
  ['A student is told to write anything in Hindi CT 1. What is the missing condition?',['From the chapter','Use silver ink','Mention Chandu’s chacha'],'“Kuch bhi” has a syllabus. Ajay Sir had to clarify.',0],
  ['Locate the correct position of a water bottle during Geography.',['On the atlas','Below the desk','In the legend'],'Shalini Ma’am gave us the coordinates. “Paani neeche rakho.”',1],
  ['What belongs under a line in a Chemistry answer?',['The whole paper','Our roll number','Keywords'],'Naveen Sir left no doubt. Underline the keywords. Then check the PYQs.',2],
@@ -79,6 +79,13 @@ function quiz(){
   if(!correct)b.classList.add('wrong')
   b.parentElement.querySelector('p').textContent=item[2]
   $('#score').textContent=score+' correct · '+count+' of 7 attempted'
+  if(count===7){
+   $('#score').insertAdjacentHTML('beforeend',action('result','Print my result','pill plain'))
+   $('#result').onclick=()=>{
+    popup(tag('Army Public School · Class 10 I')+'<h2>Memories of X–I</h2><h3>'+esc(user.name)+'</h3><p>Annual exercise · 2026–27</p><h2>'+score+' / 7</h2><p>'+(score===7?'Make me proud!':'Revision at the last bench.')+'</p><small>Unofficial farewell result</small>'+action('printResult','Print / Save PDF','pill'))
+    $('#printResult').onclick=()=>window.print()
+   }
+  }
   if(count===7)notify('Result · '+score+' / 7. '+(score===7?'Make me proud!':'Revision at the last bench.'))
  })
  $('#again').onclick=()=>{quiz();scrollTo(0,0)}

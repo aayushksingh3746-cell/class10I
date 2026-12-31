@@ -2,12 +2,12 @@ const lessons=[
  ['English · Class teacher','Tum sab mere bacche ho.','The Boss. Coffee, a stack of answer sheets and “I’m gonna die for sure by reading your answers.” Five minutes later, “I love you all. Make me proud.”'],
  ['English · Class teacher of 10 H','Why does the narrator call Bholi Sulekha at the end?','Our version of the question Sir dropped in to ask. Shonali Ma’am and Sir, official staffroom besties.'],
  ['Hindi','Beta, jo tum keh rahe ho woh galat nahi hai… par sahi bhi nahi hai!','Someone said “Kuch bhi likh do, marks mil jayenge.” Sujal wrote “Chandu ke chacha…” in CT 1. Sir meant something from the chapter.'],
- ['Mathematics','Aaj test hai, isliye bacche nahi aaye.','We’d take another surprise quiz with Sir. Just give us a day’s warning. And yes, kal study hours bhar ke laayenge.'],
+ ['Mathematics','Aaj test hai, isliye bacche nahi aaye.','We remember Sir’s devotion to Hanuman ji, his quizzes and how quickly he could spot a test-day absence. Sir, kal study hours bhar ke laayenge.'],
  ['Social Science','Paani neeche rakho.','A bottle on the desk was easier to locate than the answer on our geography map. Then came the mind map.'],
  ['Chemistry','Exam mein keywords underline kar diya karo.','One more PYQ from Sir. By boards, our chat had turned into a question bank.'],
- ['Physics','Agli baar games leke chalunga.','We asked for games and got a round of Werewolf. Nobody was that good at defending an answer in numericals.'],
- ['Artificial Intelligence','Bag of Words & the Confusion Matrix','True positives, true negatives and forty-four different ways of saying “Sir, ek baar aur.”'],
- ['Marketing','One class, two electives','When AI and Marketing split for the period, someone always had to save a seat for the way back.']
+ ['Physics','Agli baar games leke chalunga.','“Sir, aapne games bola tha!” Sir remembered the numericals. We remembered the promise.'],
+ ['Artificial Intelligence','Haan, sir!','We’d call out “Sir?” and get a smiling “Haan, sir!” right back. Our favourite Shukla ji moment, as we remember it — “Aisa kaam karo ki examiner bhi dua de. MCQ hi kiya hai, baaki chhod diya!”'],
+ ['Marketing','Beta, aapka viva lena hai.','“Question poochta kuch aur hai, likh kuch aur aate ho!” The Marketing half of 10 I can still hear Ma’am reading our answers.']
 ]
 const nameOf=id=>book.members.find(p=>p.id===id)?.name||id
 const initials=name=>name.split(' ').slice(0,2).map(x=>esc(x[0])).join('')
@@ -23,21 +23,30 @@ function batch(){
   showPortraits();all('[data-person]').forEach(b=>b.onclick=async()=>{
    const p=students.find(a=>a.id===b.dataset.person)
    popup('<div id="face"></div>'+tag('Class 10 I')+'<h2>'+esc(p.name)+'</h2>'+Object.entries(profileFields).map(([k,l])=>p.profile[k]?tag(l)+'<p class="written">'+esc(p.profile[k])+'</p>':'').join('')+(!p.profile.memory&&!p.profile.thought?'<p>Still saving a space for their story.</p>':'')+(user.id===p.id?link('desk','Edit my page','pill'):''))
+   const notes=document.createElement('section');$('#panel').append(notes);friends(notes,p.id).catch(fail)
    const face=$('#face'),img=await api('image',{slot:100+Number(p.id.slice(4))})
    if(img.src)face.innerHTML='<img class="avatar" alt="" src="'+esc(img.src)+'">'
   })
  })
 }
-function thoughts(){
- const posts=students.filter(p=>p.profile.thought)
+async function thoughts(){
+ const extra=await api("classVoices")
+ const posts=students.filter(p=>p.profile.thought).concat(extra.map(v=>({name:v.byline,profile:{thought:v.body}})))
  shell('<div class="sheet stack">'+head('Our class · In their words','Class thoughts')+link('batch','← All classmates','link')+(posts.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><p class="written">'+esc(p.profile.thought)+'</p></article>').join('')||'<p>No thoughts published yet. Add yours from My desk.</p>')+'</div>')
 }
 function desk(){
  if(admin())return shell(head('Chapter 04','Batch letters','Only published class letters appear here.')+link('admin','Open admin','pill')+teachers.map(p=>notesFor(p.id)?'<h3>'+esc(p.name)+'</h3>'+notesFor(p.id):'').join(''))
  const id=user.id
- if(id.startsWith('t_'))return teaching()
+ if(id.startsWith('t_')){teaching();securityDesk();teacherBookButton();return}
  const p=students.find(a=>a.id===id)
  shell('<div class="sheet stack">'+head('My desk · '+id,p.name,copy.notice||'Your page is visible to the batch. Personal letters are just for you.')+'<details><summary>Edit my class page</summary><form id="edit" class="form">'+Object.entries(profileFields).map(([k,l])=>field(k,l,p.profile[k],['thought','memory'].includes(k)?'area':'text',750)).join('')+submit('Publish to class')+'</form></details><h2>My letters</h2>'+(book.notes.map(n=>'<article class="card">'+tag(n.target==='batch'?'To the batch':'For you only')+'<h3>'+esc(nameOf(n.author))+'</h3><p class="written">'+esc(n.body)+'</p></article>').join('')||'<p>Letters will appear here when your teachers publish them.</p>')+link('batch','Open our class →','link')+'</div>')
+ securityDesk()
+ voiceEditor().catch(fail)
+ studentExtras().catch(fail)
+ const stories=document.createElement('details')
+ stories.innerHTML='<summary>Stories &amp; nicknames from friends</summary><section></section>'
+ $('#myVoice').after(stories)
+ friends(stories.querySelector('section'),id,stories).catch(fail)
  form('#edit',async value=>{await api('profile',{value});notify('Published to Our Class');await start()})
 }
 function teaching(){
@@ -62,7 +71,7 @@ function teaching(){
  })
 }
 const captions=['Before assembly','The last bench','One more revision','Group project','After the bell','Library period']
-const awards=['Best attendance forecast · Ritesh Sir’s test calendar','Longest negotiation · One games period','Best plot twist · Werewolf in Physics']
+const awards=['Best attendance forecast · Ritesh Sir’s test calendar','Longest negotiation · One games period','Best soundtrack · Swasvit singing for non-negative marks in Shalini Ma’am’s class']
 const farewell='Kal se second floor pe seedhiyan chadh ke last corner tak jaana zaroori nahi hoga. Phir bhi, agar kabhi school aaye, pehle wahin chalenge. Tum sab milna.'
 const external=(key,label)=>/^https:\/\//.test(book.links[key])?'<a class="pill plain" target="_blank" rel="noopener noreferrer" href="'+esc(book.links[key])+'">'+label+' ↗</a>':''
 async function wall(){

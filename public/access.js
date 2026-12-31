@@ -12,7 +12,7 @@ function login(){
  shell('<div class="signin"><img src="1.jpg" alt="An empty classroom"><section>'+tag(fixed?'Committee · Class 10 I':'Class 10 I · Members')+'<div id="gate"></div><p class="alert" id="error" role="alert"></p></section></div>',true)
  const gate=$('#gate')
  function enter(id){
- const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['wall','thoughts','desk','photos','fun','quiz','farewell'].includes(next)?next:'desk'
+ const target=id==='admin'?'admin':Object.hasOwn(tabs,next)||['recess','diary','wall','thoughts','desk','photos','fun','quiz','farewell'].includes(next)?next:'desk'
  if(demo&&location.hash===go(target))start();else location.assign(go(target))
  }
  if(demo){
@@ -21,44 +21,55 @@ function login(){
  return
  }
  const err=e=>$('#error').textContent=e.message
- async function open(id,key,pass){
+ const trust='<label class="showPass"><input id="remember" type="checkbox"> Stay signed in for 30 days on my own device</label>'
+ async function open(id,key,pass,remember=false){
   $('#error').textContent=''
-  stopCamera();const info=await api('challenge',{id,key})
+  stopCamera()
+  const info=await api('challenge',{id,key})
+  if(fixed&&info.id!=='admin')throw Error('Use the committee pass for this page.')
+  if(info.first&&info.id!=='admin'){
+   key=key||await temporary(info.id,pass)
+   const data=await api('login',{id:info.id,key,value:{remember}})
+   return enter(data.id)
+  }
   if(info.first&&!key){
-   if(!pass)throw Error('Enter the temporary password from your pass.')
    key=pass.length===43?pass:await temporary(info.id,pass)
-   await api('challenge',{id:info.id,key})
-   pass=''
+   await api('challenge',{id:info.id,key});pass=''
   }
   async function finish(password){
-   if(info.first&&(password.trim().length<12||password===key||await temporary(info.id,password)===key))throw Error('Choose a new password of at least 12 characters.')
-   const result=await api('login',{id:info.id,key,proof:await derive(password,info.salt),value:info.first})
+   if(info.first&&(password.trim().length<12||password===key||await temporary(info.id,password)===key))throw Error('Use 12 or more characters for the administrator password.')
+   const result=await api('login',{id:info.id,key,proof:await derive(password,info.salt),value:info.first?true:{remember}})
    enter(result.id)
   }
   if(pass&&!info.first)return finish(pass)
-  gate.innerHTML='<h1>'+(info.first?'Set a password':'Welcome back')+'</h1><p>Username · '+esc(info.id)+'</p><form class="form">'+field('pass',info.first?'New password · 12+ characters':'Password','','password')+(info.first?field('again','Confirm password','','password'):'')+submit('Continue →')+link('login','Use another pass','link')+'</form>'
+  gate.innerHTML='<h1>'+(info.first?'Set admin password':'Welcome back')+'</h1><form class="form">'+field('pass',info.first?'Admin password · 12+ characters':'Personal password','','password')+(info.first?field('again','Confirm password','','password'):'')+submit('Continue →')+link('login','Use another pass','link')+'</form>'
   passwordTools(info.first);form('#gate form',async d=>{try{if(info.first&&d.pass!==d.again)throw Error('Passwords do not match.');await finish(d.pass)}catch(e){err(e)}})
  }
  function confirmKey(key){
   stopCamera();$('#error').textContent=''
-  gate.innerHTML='<h1>Pass received</h1><p>Continue to your private desk on this device?</p>'+action('confirm','Continue with QR →')+' '+link('login','Cancel','link')
-  $('#confirm').onclick=()=>open('',key,'').catch(err)
+  gate.innerHTML='<h1>Pass ready</h1><p>If you changed your password, enter it on the next screen. On a shared device, leave the box unchecked.</p><div class="stack">'+(fixed?'':trust)+action('confirm','Continue →')+link('login','Cancel','link')+'</div>'
+  $('#confirm').onclick=async e=>{
+   const b=e.target;b.disabled=true
+   try{await open('',key,'',!!$('#remember')?.checked)}catch(error){err(error);b.disabled=false}
+  }
  }
  if(ticket){confirmKey(ticket);ticket='';return}
- gate.innerHTML='<h1>'+(fixed?'Admin sign in':'Welcome back')+'</h1><p>Use your personal pass. First visit? Enter your temporary password and choose a new one.</p><form class="form">'+field('id','Username or roll number',fixed?'admin':'')+field('pass','Password','','password')+submit('Sign in →')+'</form><p class="muted">Or scan your QR with your phone camera.</p><input hidden type="file" id="qr" accept="image/*">'+action('scan',icon('qr')+' Open QR image','pill plain')+'<p class="muted">Lost your pass? Contact the farewell committee in person.</p>'
+ gate.innerHTML='<h1>'+(fixed?'Admin sign in':'Welcome back')+'</h1><p>'+(fixed?'Use your existing committee credentials.':''+(params.has('changed')?'Password saved. Sign in again with your new password.':'Use the name and password on your card, or open your QR. If you changed your password, use the new one.')+'')+'</p><form class="form">'+field('id',fixed?'Username':'Full name',fixed?'admin':'')+field('pass','Password','','password')+(fixed?'':trust)+submit('Sign in →')+'</form><p class="muted">Or use your personal QR pass</p><input hidden type="file" id="qr" accept="image/*">'+action('scan',icon('qr')+' Open QR image','pill plain')+'<p class="muted">Names ignore capital letters and extra spaces. If two names match, use your QR or ID. For a lost pass, contact the committee.</p>'
  $('[name=pass]').autocomplete='current-password';$('[name=id]').autocomplete='username'
  form('#gate form',async d=>{try{
-  let id=d.id.trim().toLowerCase()
+  const id=d.id.trim().toLowerCase()
   if(!d.pass)throw Error('Enter your password.')
-  if(d.pass.length===43&&!id)return await open(id,d.pass,'')
-  if(!id)throw Error('Enter a username or roll number.')
-  await open(id,'',d.pass)
+  if(d.pass.length===43&&!id)return confirmKey(d.pass)
+  if(!id)throw Error('Enter your full name.')
+  await open(id,'',d.pass,!!$('#remember')?.checked)
  }catch(e){err(e)}})
  passwordTools(false);installCamera(confirmKey,err)
  $('#scan').onclick=()=>$('#qr').click()
- $('#qr').onchange=async e=>{
+ const readPass=async file=>{
+  if(!file)return
+
   try{
-   const img=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(img.width,img.height))
+   const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(img.width,img.height))
    c.width=img.width*scale;c.height=img.height*scale
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height)
    const data=qrReader(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height)
@@ -67,6 +78,11 @@ function login(){
    confirmKey(u.hash.slice(3))
   }catch{err(Error('Use an original QR image for this website.'))}
  }
+ $('#qr').onchange=e=>{readPass(e.target.files[0]);e.target.value=''}
+ gate.insertAdjacentHTML('beforeend','<p class="muted">On a laptop, drop or paste your QR image here. Lost your card? Ask the committee for a replacement.</p>')
+ gate.ondragover=e=>e.preventDefault()
+ gate.ondrop=e=>{e.preventDefault();readPass(e.dataTransfer.files[0])}
+ document.onpaste=e=>{if($('#qr')&&e.clipboardData.files.length){e.preventDefault();readPass(e.clipboardData.files[0])}}
 }
 
 function passwordTools(first){
@@ -82,6 +98,7 @@ function installCamera(confirm,err){
  if(!navigator.mediaDevices?.getUserMedia)return
  scan.insertAdjacentHTML('beforebegin','<div class="qrButtons">'+action('camera',icon('qr')+' Scan QR','pill plain')+'</div><video id="lens" autoplay muted playsinline hidden></video>')
  $('.qrButtons').append(scan)
+ navigator.mediaDevices.enumerateDevices?.().then(devices=>{if(!devices.some(d=>d.kind==='videoinput')&&$('#camera'))$('#camera').hidden=true}).catch(()=>{})
  const button=$('#camera'),video=$('#lens'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  let stream=null,interval=0,request=0
  stopCamera=()=>{
@@ -117,5 +134,27 @@ function installCamera(confirm,err){
    },180)
   }catch{stopCamera();err(Error('Camera unavailable. Choose Open QR image or use your username.'))}
   finally{button.disabled=false}
+ }
+}
+
+function securityDesk(){
+ const sheet=document.querySelector('.sheet')
+ if(!sheet||demo)return
+ sheet.querySelector('h1').insertAdjacentHTML('afterend','<div class="secureDesk"><div><small>Sign-in name</small><strong></strong></div>'+action('changePassword','Change password','pill plain')+action('forgetHere','Sign out on this device','link')+'<button type="button" class="link" id="forgetAll">Sign out everywhere</button></div>')
+ $('.secureDesk strong').textContent=user.name
+ $('#forgetHere').onclick=async()=>{await api('logout',{value:'device'});location.replace('/login')}
+ $('#forgetAll').onclick=async()=>{if(confirm('Sign out everywhere and clear remembered devices?')){await api('forget');location.replace('/login')}}
+ $('#changePassword').onclick=async()=>{
+  const info=await api('passwordInfo')
+  popup(tag('My desk')+'<h3>Change password</h3><p>'+(info.first?'Enter the starter password printed on your card as your current password. ':'')+'Choose at least 8 characters. Saving signs you out on every device.</p><form class="form" id="passwordForm">'+field('current','Current password','','password',160)+field('next','New password','','password',128)+field('repeat','Confirm new password','','password',128)+'<label class="showPass"><input type="checkbox" id="reveal"> Show passwords</label>'+submit('Save new password')+'</form>')
+  const f=$('#passwordForm')
+  for(const input of f.querySelectorAll('[name]')){input.autocomplete=input.name==='current'?'current-password':'new-password';input.required=true}
+  $('#reveal').onchange=e=>f.querySelectorAll('[name]').forEach(i=>i.type=e.target.checked?'text':'password')
+  form('#passwordForm',async d=>{
+   if(d.next!==d.repeat)throw Error('The new passwords don’t match.')
+   if(d.next===d.current||d.next.trim().length<8)throw Error('Choose a different password with at least 8 characters.')
+   await api('passwordChange',{proof:info.first?await temporary(user.id,d.current):await derive(d.current,info.salt),value:d.next})
+   location.replace('/login?changed=1')
+  })
  }
 }

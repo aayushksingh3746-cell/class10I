@@ -26,10 +26,14 @@ function closeBox(){$('dialog').close()}
 $('#close').onclick=closeBox
 async function api(op,data={}){
  if(demo)return tour(op,data)
- const r=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data,viewer:user?.id})})
+ let r
+ try{r=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data,viewer:user?.id})})}catch{throw Error('Connection lost. Check your internet and try again.')}
  const body=await r.json().catch(()=>({error:'Open the Cloudflare Worker address for sign-in.'}))
  if(r.status===401)location.replace('/login')
- if(body.error)throw Error(body.error)
+ if(!r.ok||body.error)throw Error(body.error||'Please try again.')
+ if(['login','logout','forget','passwordChange'].includes(op)){
+  try{localStorage.setItem('bell-access-event',crypto.randomUUID())}catch{}
+ }
  return body
 }
 function fail(e){const msg=e.message||'Please reconnect and try again.';if($('dialog').open)$('#modalError').textContent=msg;else notify(msg)}
@@ -41,12 +45,12 @@ function form(selector,fn){
 }
 async function logout(){await api('logout');if(demo)location.hash='#/';else location.replace('/')}
 const admin=()=>user?.id==='admin'
-const tabs={'':'Home',batch:'Our Class',teachers:'Teachers',memories:'Memories',contact:'Contact'}
+const tabs={'':'Home',batch:'Our Class',teachers:'Teachers',memories:'Memories',voices:'Voices',contact:'Contact'}
 function header(){
  return '<header><a class="brand" href="'+go('')+'"><img src="awes.jpg" alt="AWES"><div><strong>APS Lucknow</strong><small>L.B.S. Marg</small></div></a><nav>'+Object.entries(tabs).map(([p,l])=>link(p,l,route===p?'active':'')).join('')+'</nav><div class="row">'+link(admin()?'admin':user?'desk':'login',icon(user?'user':'login')+(admin()?'Admin':user?'My desk':'Sign in'),'pill')+action('menu',icon('menu'),'menu')+'</div></header>'
 }
 function shell(content,home=false){
- root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
+ root.innerHTML=header()+(home?content:'<main class="page">'+content+'</main>')+'<footer><span>Made at 2 AM with chai &amp; exam panic · Class 10 I</span><div class="row">'+link('diary','School diary')+link('contact','Farewell desk')+(user?action('exit','Sign out','link'):link('admin','Admin'))+'</div></footer>'
  $('#menu').setAttribute('aria-label','Menu')
  $('#menu').setAttribute('aria-expanded','false')
  $('nav').id='siteNav';$('#menu').setAttribute('aria-controls','siteNav')
@@ -99,11 +103,33 @@ async function start(){
  try{
  ;({user,cover}=await api('start'))
  if(!route)return await home()
+ if(route==='diary')return await diary()
+ if(route==='voices')return await readVoices()
  if(route==='login'||!user)return login()
+ if(route==='recess'&&!isStudent())return shell(head('Class 10 I','Page unavailable')+link('desk','My Desk','pill'))
  if(route==='admin'&&!admin())return shell(head('Restricted','Committee access only','Sign out before switching accounts.')+link('desk','Return to my desk','pill'))
  book=await api('book');copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
- await ({quiz,admin:studio,batch,teachers:faculty,memories,desk,contact,wall,thoughts,photos:memories,fun:wall,farewell:finalBell,story:memories}[route]||home)()
+ await ({recess,quiz,admin:studio,batch,teachers:faculty,memories,desk,contact,wall,thoughts,photos:memories,fun:wall,farewell:finalBell,story:memories}[route]||home)()
  }catch(e){shell(head('Connection','We couldn’t open this page.',e.message)+action('retry','Try again'));$('#retry').onclick=start}
 }
 if(demo)window.onhashchange=start
+else {
+ window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#k=')){
+   ticket=location.hash.slice(3)
+   history.replaceState(null,'',location.pathname+location.search)
+   start()
+  }
+ })
+ window.addEventListener('storage',e=>{
+  if(e.key==='bell-access-event'&&user){
+   root.replaceChildren()
+   closeBox()
+   location.replace('/')
+  }
+ })
+ window.addEventListener('focus',()=>{
+  if(user&&!ticket&&route!=='login')api('session').catch(fail)
+ })
+}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
