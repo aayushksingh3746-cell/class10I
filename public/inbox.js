@@ -28,13 +28,14 @@ async function chatRoom(){
   return
  }
  const id=active.id,draftKey='bell_draft_chat_'+user.id+'_'+id
+ migrateDraft(draftKey)
  const defaultStatus='Only you and '+active.name+' can see this conversation in the yearbook. Avoid sharing personal details.'
  const canVoice=!!(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia)
  area.innerHTML='<div class="bar">'+link('inbox','All conversations','link')+'<div class="row"><input type="search" id="chatSearch" class="chatSearch" placeholder="Search chat…" aria-label="Search conversation">'+action('reloadChat','Refresh','link')+'</div></div><div id="chatBox" class="privateArea" aria-live="polite"><p class="skeletonLine"></p><p class="skeletonLine"></p></div><div id="replyBar" class="replyBar" hidden><span></span><button type="button" id="cancelReply" class="link">✕</button></div><form id="chatSend"><label class="chatInput"><textarea name="body" aria-label="Private message" maxlength="1200" rows="2" placeholder="Write a private message…" required></textarea></label>'+(canVoice?'<button type="button" id="voiceBtn" class="pill plain voiceBtn" aria-label="Record voice note" title="Record voice note (max 15s)">Voice</button>':'')+'<button class="pill">Send '+icon('arrow')+'</button></form><small id="delivery" role="status">'+esc(defaultStatus)+'</small>'
  const box=$('#chatBox'),input=$('#chatSend textarea'),replyBar=$('#replyBar'),chatSearch=$('#chatSearch')
  const clock=seconds=>new Date(seconds*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
- try{const saved=localStorage.getItem(draftKey);if(saved)input.value=saved}catch{}
- input.oninput=()=>{try{if(input.value)localStorage.setItem(draftKey,input.value);else localStorage.removeItem(draftKey)}catch{}}
+ try{const saved=sessionStorage.getItem(draftKey);if(saved)input.value=saved}catch{}
+ input.oninput=()=>{try{if(input.value)sessionStorage.setItem(draftKey,input.value);else sessionStorage.removeItem(draftKey)}catch{}}
  let rows=[],peerRead=0,hasMore=true,pollBusy=false,sendBusy=false,timer,reconnecting=false,replyTo=null,failedMsg=null,searchQ=''
  function setReply(m){
   replyTo=m
@@ -115,11 +116,12 @@ async function chatRoom(){
   pollBusy=true
   try{
    const lastSeq=rows.length?rows[rows.length-1].seq:0
-   const res=await api('thread',{id,value:{after:lastSeq}})
+   const res=await api('thread',{id,value:{after:lastSeq,visible:rows.slice(-500).map(m=>m.seq)}})
    if(!box.isConnected)return false
    if(reconnecting){reconnecting=false;$('#delivery').textContent=defaultStatus}
    const fresh=res.items||[]
    let changed=false
+   if(res.removed?.length){rows=rows.filter(m=>!res.removed.includes(m.seq));changed=true}
    if(res.peerRead!==undefined&&res.peerRead!==peerRead){peerRead=res.peerRead;changed=true}
    if(fresh.length){
     const seen=new Set(rows.map(m=>m.seq))
@@ -130,11 +132,14 @@ async function chatRoom(){
    return true
   }finally{pollBusy=false}
  }
+ let previous=null,nonce=''
  async function sendPayload(payload){
   if(sendBusy)return
   sendBusy=true;input.readOnly=true
   try{
-   const fresh=await api('sendChat',{id,value:payload})
+   if(payload!==previous){nonce=crypto.randomUUID();previous=payload}
+   const fresh=await api('sendChat',{id,value:payload,slot:nonce})
+   previous=null
    if(!box.isConnected)return
    const list=Array.isArray(fresh)?fresh:[]
    const old=rows.length>50&&list.length===50?rows.filter(m=>m.seq<list[0].seq):[]
@@ -143,7 +148,7 @@ async function chatRoom(){
    if(typeof payload==='string'){
     setReply(null)
     input.value=''
-    try{localStorage.removeItem(draftKey)}catch{}
+    try{sessionStorage.removeItem(draftKey)}catch{}
    }
    $('#delivery').textContent='Sent privately to '+active.name+'.'
    render(false,true)

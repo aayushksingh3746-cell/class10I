@@ -177,9 +177,10 @@ async function diary(tools){
     popup(tag('Edit memory')+'<h3>Update diary entry</h3><form class="form" id="editEntryForm">'+field('day','Memory date',r.day,'date',10)+field('title','Title',r.title,'text',90)+field('body','Your memory',r.body,'area',900)+submit('Save changes')+'</form>')
     form('#editEntryForm',async d=>{
      if(!d.body.trim()||!d.title.trim())throw Error('Title and memory cannot be empty.')
-     await api('updateEntry',{id:r.ref,value:{day:d.day,title:d.title.trim(),body:d.body.trim()}})
+     const changed=await api('updateEntry',{id:r.ref,value:{day:d.day,title:d.title.trim(),body:d.body.trim()}})
+     r.ref=changed.ref;if(r.audience==='public')r.live=0
      r.day=d.day;r.title=d.title.trim();r.body=d.body.trim()
-     closeBox();renderEntries();notify('Memory updated')
+     closeBox();renderEntries();notify(r.audience==='public'?'Edited · Waiting for public review':'Memory updated')
     })
    }
    if(tools||r.mine)$('#delete'+i).onclick=async()=>{if(confirm('Permanently delete this memory?')){await api('editEntry',{id:r.ref,value:'delete'});dispose();await diary(tools)}}
@@ -206,9 +207,11 @@ async function diary(tools){
  const f=$('#entryForm'),host=$('#newMemory'),box=$('#recording')
  const {clip,audience,permission,body,title,day}=f.elements
  const preview=$('#attachmentPreview'),post=f.querySelector('.pill')
+ const journalNonce=crypto.randomUUID()
  const draftKey='bell_draft_diary_'+user.id
+ migrateDraft(draftKey)
  try{
-  const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
+  const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null')
   if(saved&&(saved.body||saved.title)){
    if(saved.body)body.value=saved.body
    if(saved.title)title.value=saved.title
@@ -219,8 +222,8 @@ async function diary(tools){
  }catch{}
  const saveDraft=()=>{
   try{
-   if(body.value.trim()||title.value.trim())localStorage.setItem(draftKey,JSON.stringify({body:body.value,title:title.value,day:day.value,audience:audience.value}))
-   else localStorage.removeItem(draftKey)
+   if(body.value.trim()||title.value.trim())sessionStorage.setItem(draftKey,JSON.stringify({body:body.value,title:title.value,day:day.value,audience:audience.value}))
+   else sessionStorage.removeItem(draftKey)
   }catch{}
  }
  f.addEventListener('input',saveDraft)
@@ -320,8 +323,8 @@ async function diary(tools){
   if(!text){body.focus();throw Error('Write a memory or add a photo or voice note.')}
   const entryTitle=d.title.trim()||text.split('\n')[0].slice(0,65)
   if(!d.permission||!permission.checked||attached!==file||d.audience!==audience.value)throw Error('Confirm permission for this audience before posting.')
-  await api('sendEntry',{value:{day:d.day,title:entryTitle,body:text,media,audience:d.audience,consent:true}})
-  try{localStorage.removeItem(draftKey)}catch{}
+  await api('sendEntry',{value:{nonce:journalNonce,day:d.day,title:entryTitle,body:text,media,audience:d.audience,consent:true}})
+  try{sessionStorage.removeItem(draftKey)}catch{}
   dispose()
   if(!tools&&params.has('compose')){params.delete('compose');history.replaceState(null,'',go('diary'))}
   await diary(tools);notify(d.audience==='class'?'Posted to the class diary':'Sent for public review')
@@ -377,7 +380,9 @@ async function photoQueue(tools){
  area.className='card';tools.prepend(area)
  async function refresh(){
   const rows=await api('portraitQueue')
-  area.innerHTML='<h3>Photo submissions · '+rows.length+'</h3><div class="row">'+rows.map(({owner})=>action('check'+owner,esc(nameOf(owner)),'pill plain')).join('')+'</div>'
+  if(!rows.length){area.hidden=true;return}
+  area.hidden=false
+  area.innerHTML='<h3>Previous photo requests · '+rows.length+'</h3><div class="row">'+rows.map(({owner})=>action('check'+owner,esc(nameOf(owner)),'pill plain')).join('')+'</div>'
   rows.forEach(({owner:id})=>$('#check'+id).onclick=async()=>{
    const x=await api('portraitCheck',{id})
    if(!x.src)return refresh()

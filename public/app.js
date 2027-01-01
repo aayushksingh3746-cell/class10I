@@ -84,6 +84,7 @@ async function api(op,data={}){
   if(r.status>=500&&attempt+1<maxTries){await new Promise(res=>setTimeout(res,600));continue}
   const body=await r.json().catch(()=>({error:'Open the Cloudflare Worker address for sign-in.'}))
   if(r.status===401){
+   cleanDrafts()
    const msg=body.error||'Please sign in again.'
    notify(msg)
    const dest=route&&route!=='login'?route+(location.search||''):''
@@ -96,7 +97,7 @@ async function api(op,data={}){
    throw err
   }
   if(['login','logout','forget','passwordChange'].includes(op)){
-   clearImageCache()
+   cleanDrafts();clearImageCache()
    try{localStorage.setItem('bell-access-event',crypto.randomUUID())}catch{}
   }
   return body
@@ -170,14 +171,14 @@ let homeRevision='',homeTimer
 const defaultSlides=['0.jpg','ride1.jpg','ride2.jpg'].map((src,i)=>({src,caption:['APS Lucknow campus','Everyone in the frame','The other side of the ride'][i],slot:i+10}))
 async function home(state={}){
  const cards=[['batch','Our Class'],['teachers','Our Teachers'],['memories','Memories'],['desk','Letters']]
- shell('<main><section class="hero"><img fetchpriority="high" id="campus" src="0.jpg" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button type="button" class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button type="button" class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="plate"><img loading="lazy" alt="" src="'+[1,5,4,2][i]+'.jpg"></div><div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.<div class="pen">Once an APSian, always an APSian.</div></section></main>',true)
+ shell('<main><section class="hero"><img fetchpriority="high" id="campus" src="cover.webp" alt="Army Public School, Lucknow"><div>'+tag(cover.tag||'Batch of 2026–27')+'<h1>'+esc(cover.title||'Class 10 I')+'<em>Yearbook</em></h1><p>'+esc(cover.intro||'Army Public School, L.B.S. Marg, Lucknow')+'</p><div class="row">'+link(user?'batch':'login?next=batch','Open yearbook '+icon('arrow'),'pill')+action('music','','music')+'</div></div><div id="contactSheet" hidden></div><div class="slide" hidden><span><strong id="num">01</strong><b> / 03</b></span><button type="button" class="round" aria-label="Previous photo" id="prev">'+icon('back')+'</button><button type="button" class="round" aria-label="Next photo" id="next">'+icon('arrow')+'</button></div></section><section class="chapter"><div class="bar"><div>'+tag('Contents')+'<h2>Inside the yearbook</h2></div></div><div class="tiles">'+cards.map(([p,l],i)=>link(p,'<div class="plate"><img loading="lazy" alt="" src="thumb'+[1,5,4,2][i]+'.webp"></div><div class="bar">'+tag('Chapter 0'+(i+1))+'<span class="round">'+icon('up')+'</span></div><svg class="art" viewBox="0 0 150 100"><path d="'+art[i]+'"/></svg><h3>'+l+'</h3>','tile')).join('')+'</div></section><section class="end">'+tag('Second floor · Last room by the stairs')+'<h2>“Sir, aaj games le chalo na?”</h2>44 students. Two electives. One unanimous request.<div class="pen">Once an APSian, always an APSian.</div></section></main>',true)
  music()
  const hero=$('.hero'), img=$('#campus')
  const slides=state.slides||defaultSlides
  homeRevision=state.pref?.revision||''
- if((state.version||0)<8)notify('Showing original photos. Check the V8 Worker deployment.')
+ if((state.version||0)<8.3)notify('Showing original photos. Check the V8.3 Worker deployment.')
  const strip=$('#contactSheet')
- strip.innerHTML=slides.map((photo,j)=>'<button type="button" aria-label="'+esc(photo.caption)+'"><img loading="lazy" decoding="async" src="'+esc(photo.src)+'" alt=""></button>').join('')
+ strip.innerHTML=slides.map((photo,j)=>'<button type="button" aria-label="'+esc(photo.caption)+'"><img loading="lazy" decoding="async" src="'+esc(['0.jpg','ride1.jpg','ride2.jpg'].includes(photo.src)?'thumb'+photo.src.replace('.jpg','.webp'):photo.src)+'" alt=""></button>').join('')
  strip.hidden=$('.slide').hidden=slides.length===1
  let pos=0
  hero.insertAdjacentHTML('beforeend',action('fullPhoto','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>','round'))
@@ -188,7 +189,7 @@ async function home(state={}){
  function show(n){
   pos=(n+slides.length)%slides.length
   const slide=slides[pos];full.title='View '+slide.caption
-  img.src=slide.src;img.alt=slide.caption
+  img.src=slide.src==='0.jpg'?'cover.webp':slide.src;img.alt=slide.caption
   hero.classList.toggle('ride',pos!==0)
   $('#num').textContent='0'+(pos+1);$('.slide b').textContent=' / 0'+slides.length
   all('#contactSheet button').forEach((b,j)=>b.setAttribute('aria-pressed',pos===j))
@@ -206,7 +207,7 @@ async function home(state={}){
  show(initial);decorateHome()
  img.onerror=()=>{img.onerror=null;img.src='0.jpg';notify('Photo unavailable. Showing campus instead.')}
  clearInterval(homeTimer)
- homeTimer=setInterval(()=>refreshHome(false),12000)
+ homeTimer=setInterval(()=>refreshHome(false),7000)
  cleanup.push(()=>clearInterval(homeTimer))
 }
 function getRoute(){
@@ -220,17 +221,17 @@ async function start(){
  if(ticket)route='login'
  try{
  const editor=route==='admin'&&params.get('tab')==='home'
- const state=await api('start',{value:!route?'home':editor?'editor':route==='admin'?'admin':null})
+ const state=await api('start',{value:!route?'home':editor?'editor':route==='admin'?'admin':['login','diary','voices'].includes(route)?null:'member'})
  ;({user,cover}=state)
  if(!route)return await home(state)
  if(route==='diary')return await diary()
  if(route==='voices')return await readVoices()
  if(route==='login'||!user)return login()
  if(route==='recess'&&!isStudent())return shell(head('Class 10 I','Page unavailable')+link('desk','My Desk','pill'))
- if(route==='admin'&&(state.version||0)<8)throw Error('Update worker.js and public/ together before editing. This site needs Last Bell V8.')
+ if(route==='admin'&&(state.version||0)<8.3)throw Error('Update worker.js and public/ together before editing. This site needs Last Bell V8.3.')
  if(route==='admin'&&!admin())return shell(head('Restricted','Committee access only','Sign out before switching accounts.')+link('desk','Return to my desk','pill'))
  if(editor&&state.slides&&admin()){copy={notice:state.notice};return await studio(state)}
- book=await api('book');book.resetAt=state.resetAt;copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
+ book=state.book||await api('book');book.resetAt=state.resetAt;copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
  await ({inbox:()=>chatRoom(),recess:()=>recess(),quiz:()=>quiz(),admin:()=>studio(),batch:()=>batch(),teachers:()=>faculty(),memories:()=>memories(),desk:()=>desk(),contact:()=>contact(),wall:()=>wall(),thoughts:()=>thoughts(),photos:()=>memories(),fun:()=>wall(),farewell:()=>finalBell(),story:()=>memories()}[route]||home)()
  }catch(e){shell(head('Connection','We couldn’t open this page.',e.message)+action('retry','Try again'));$('#retry').onclick=start}
 }
@@ -261,7 +262,7 @@ else {
  })
  window.addEventListener('storage',e=>{
   if(e.key==='bell-access-event'&&user){
-   clearImageCache()
+   cleanDrafts();clearImageCache()
    root.replaceChildren()
    closeBox()
    location.replace('/')
@@ -305,4 +306,17 @@ function photoReader(photos,position,onChange){
   point=null
  }
  render(0)
+}
+
+function cleanDrafts(){
+ try{for(const k of Object.keys(sessionStorage))if(/^bell_draft_(profile|chat|diary)_/.test(k))sessionStorage.removeItem(k)}catch{}
+}
+function migrateDraft(key){
+ try{
+  const saved=localStorage.getItem(key)
+  if(saved!==null){
+   if(sessionStorage.getItem(key)===null)sessionStorage.setItem(key,saved)
+   localStorage.removeItem(key)
+  }
+ }catch{}
 }

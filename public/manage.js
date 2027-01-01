@@ -66,23 +66,23 @@ async function moderation(el){
  }
 }
 function backup(el){
- el.innerHTML='<article class="card"><h3>1. Complete yearbook backup (JSON)</h3><p>Downloads profiles, signatures, batch letters, config, photos, albums, tributes, <b>school diary entries</b>, <b>student voices</b>, <b>class stories &amp; nickname votes</b>, <b>lunch break picks</b>, feedback and committee audit log. Password hashes, sessions, private teacher letters and private 1-to-1 chats are excluded for privacy.</p>'+action('fullBackupBtn','Download complete backup')+'</article><article class="card"><h3>2. Light yearbook export (JSON)</h3><p>Downloads only profiles, published batch letters, config, albums and approved tributes.</p>'+action('exportFile','Download light export','pill plain')+'</article><article class="card"><h3>3. Raw Cloudflare D1 SQL backup</h3><p>Only the Cloudflare owner should run this on a trusted computer with Wrangler signed in. Save outside the Git repository. The SQL file contains every table including private letters, private chats, and account records.</p><code>npx wrangler d1 export class10i-db --remote --output=../class10i-backup.sql</code></article>'
+ el.innerHTML='<article class="card"><h3>1. Yearbook content export (JSON)</h3><p>Downloads profiles, signatures, batch letters, config, photos, albums, tributes, <b>school diary entries</b>, published voices and shared class stories, feedback and committee audit log. This is a partial export. Diary attachments, private drafts, votes, lunch picks, passwords, sessions, private teacher letters and private 1-to-1 chats are excluded for privacy.</p>'+action('fullBackupBtn','Download content export')+'</article><article class="card"><h3>2. Light yearbook export (JSON)</h3><p>Downloads only profiles, published batch letters, config, albums and approved tributes.</p>'+action('exportFile','Download light export','pill plain')+'</article><article class="card"><h3>3. Raw Cloudflare D1 SQL backup</h3><p>Only the Cloudflare owner should run this on a trusted computer with Wrangler signed in. Save outside the Git repository. The SQL file contains every table including private letters, private chats, and account records.</p><code>npx wrangler d1 export class10i-db --remote --output=../class10i-backup.sql</code></article>'
  async function collectFrames(){
   const frames=await api('albums')
   for(let i=0;i<frames.length;i+=5){
    const chunk=frames.slice(i,i+5)
-   await Promise.all(chunk.map(async f=>Object.assign(f,await cachedFrame(f.ref).catch(()=>({})))))
+   await Promise.all(chunk.map(async f=>Object.assign(f,await cachedFrame(f.ref))))
   }
   return frames
  }
  $('#fullBackupBtn').onclick=async e=>{
-  const b=e.target;b.disabled=true;b.textContent='Building complete backup…'
+  const b=e.target;b.disabled=true;b.textContent='Building content export…'
   try{
    const [full,frames]=await Promise.all([api('fullBackup'),collectFrames()])
    full.frames=frames
-   download(new Blob([JSON.stringify(full)],{type:'application/json'}),'Class-10-I-complete-backup.json')
-   notify('Complete backup downloaded')
-  }finally{b.disabled=false;b.textContent='Download complete backup'}
+   download(new Blob([JSON.stringify(full)],{type:'application/json'}),'Class-10-I-content-export.json')
+   notify('Content export downloaded')
+  }finally{b.disabled=false;b.textContent='Download content export'}
  }
  $('#exportFile').onclick=async e=>{
   const b=e.target;b.disabled=true;b.textContent='Collecting photos…'

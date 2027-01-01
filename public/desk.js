@@ -82,9 +82,10 @@ function studentDesk(person){
  const stories=$('#friendStories')
  friends(stories.querySelector('section'),person.id,stories).catch(fail)
  const profileForm=$('#edit'),draftKey='bell_draft_profile_'+person.id
+ migrateDraft(draftKey)
  let profileDirty=false
  try{
-  const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
+  const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null')
   if(saved){
    for(const [k,v] of Object.entries(saved))if(profileForm.elements[k]&&v!==(person.profile[k]||'')){profileForm.elements[k].value=v;profileDirty=true}
    if(profileDirty)$('#profileDraftHint').textContent='Unsaved profile draft restored from this device.'
@@ -92,7 +93,7 @@ function studentDesk(person){
  }catch{}
  profileForm.oninput=()=>{
   profileDirty=true
-  try{localStorage.setItem(draftKey,JSON.stringify(Object.fromEntries(new FormData(profileForm))))}catch{}
+  try{sessionStorage.setItem(draftKey,JSON.stringify(Object.fromEntries(new FormData(profileForm))))}catch{}
  }
  const beforeLeave=e=>{if(profileDirty&&profileForm.isConnected){e.preventDefault();e.returnValue=''}}
  window.addEventListener('beforeunload',beforeLeave)
@@ -101,7 +102,7 @@ function studentDesk(person){
   await api('profile',{value})
   Object.assign(person.profile,Object.fromEntries(Object.entries(value).map(([k,v])=>[k,v.trim()])))
   profileDirty=false
-  try{localStorage.removeItem(draftKey)}catch{}
+  try{sessionStorage.removeItem(draftKey)}catch{}
   $('#profileDraftHint').textContent='Your saved profile appears in Our Class for signed-in members.'
   $('#deskEdit').open=false
   notify('Your class profile is updated.')
@@ -181,7 +182,7 @@ function personalPhoto(person){
    try{
     await api('ownPhoto',{value});clearImageCache('slot:'+slot);++version;show(value)
     if(f.isConnected)closeBox()
-    notify(value?'Photo updated':'Photo removed')
+    notify(value?'Photo saved · Visible to signed-in members only':'Photo removed from Our Class')
    }finally{f.inert=false}
   }
   remove.onclick=()=>{if(confirm('Remove your photo from Our Class?'))return update(null)}

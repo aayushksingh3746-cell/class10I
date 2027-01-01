@@ -9,7 +9,7 @@ function decorateHome(){
  $('.chapter').insertAdjacentHTML('beforeend',chapterLinks()+'<div class="bar diaryCall"><div>'+tag('Open to everyone · 2026–27')+'<h2>Second floor, last corner.</h2><p>44 students. Nine teachers. Two electives. One very optimistic request for games.</p></div><div class="stack">'+link('voices','Read student thoughts →','link')+link('diary','Open our school diary →','link')+'</div></div>')
  const hero=$('.hero')
  const call=$('.diaryCall')
- call.insertAdjacentHTML('beforeend','<figure class="deskPhoto"><img loading="lazy" src="3.jpg" alt="Friends reading together"><figcaption class="pen">Ek line mere liye bhi likh dena.</figcaption></figure>')
+ call.insertAdjacentHTML('beforeend','<figure class="deskPhoto"><img loading="lazy" src="thumb3.webp" alt="Friends reading together"><figcaption class="pen">Ek line mere liye bhi likh dena.</figcaption></figure>')
  $('.end').insertAdjacentHTML('beforeend',link('farewell','Watch the closing credits '+icon('arrow'),'pill plain'))
  hero.insertAdjacentHTML('beforeend','<div class="bellIntro">'+action('ring','Ring the school bell','')+action('skipBell','Skip','')+'</div>')
  const intro=$('.bellIntro')
@@ -45,14 +45,23 @@ async function showPortraits(){
  portraitWatcher?.disconnect()
  portraitWatcher=null
  const list=$('#list')
- const ids=await(portraitIndex??=api('directory').catch(()=>[]))
+ const ids=await(portraitIndex??=book.photos||api('directory').catch(()=>[]))
  if(!list?.isConnected)return
- const watcher=new IntersectionObserver(entries=>entries.forEach(async entry=>{
-  if(!entry.isIntersecting)return
-  const b=entry.target;watcher.unobserve(b)
-  const r=await cachedImage(100+Number(b.dataset.person.slice(4))).catch(()=>({}))
-  if(r.src&&b.isConnected){const av=b.querySelector('.avatar');if(av)av.outerHTML='<img class="avatar" alt="" src="'+esc(r.src)+'">'}
- }))
+ const watcher=new IntersectionObserver(async entries=>{
+  const buttons=entries.filter(e=>e.isIntersecting).map(e=>e.target)
+  for(const b of buttons)watcher.unobserve(b)
+  for(let i=0;i<buttons.length;i+=8){
+   if(!list.isConnected||portraitWatcher!==watcher)return
+   const part=buttons.slice(i,i+8),slots=part.map(b=>100+Number(b.dataset.person.slice(4)))
+   try{
+    const images=await cachedImages(slots)
+    part.forEach((b,j)=>{
+     const r=images[slots[j]],av=b.querySelector('.avatar')
+     if(b.isConnected&&av&&r?.src)av.outerHTML='<img class="avatar" alt="" src="'+esc(r.src)+'">'
+    })
+   }catch{if(list.isConnected)setTimeout(()=>{if(portraitWatcher===watcher)part.filter(b=>b.isConnected).forEach(b=>watcher.observe(b))},15000)}
+  }
+ })
  portraitWatcher=watcher
  for(const b of all('[data-person]'))if(ids.includes(100+Number(b.dataset.person.slice(4))))watcher.observe(b)
 }
@@ -107,4 +116,39 @@ function finalBell(){
  pause.onclick=()=>{if(animation.playState==='paused'){animation.play();pause.textContent='Pause credits'}else{animation.pause();pause.textContent='Resume credits'}}
  $('#endNow').onclick=end;$('#replay').onclick=finalBell
  cleanup.push(()=>animation.cancel())
+}
+
+function followClass(){
+ const list=$('#list'),query=$('#find')
+ if(!list||!book.stamps||demo)return
+ let checking=false
+ const sync=async()=>{
+  if(checking||!list.isConnected||document.hidden||$('dialog').open)return
+  checking=true
+  try{
+   const changes=await api('registerCheck',{value:book.stamps})
+   if(!list.isConnected||$('dialog').open)return
+   list.removeAttribute('data-offline')
+   if(!changes.length)return
+   const selected=document.activeElement?.dataset?.person
+   const ids=new Set(book.photos)
+   for(const update of changes){
+    const student=students.find(x=>x.id===update.id)
+    if(!student)continue
+    const slot=100+Number(student.id.slice(4))
+    student.profile=update.profile
+    book.stamps[update.id]=update.stamp
+    clearImageCache('slot:'+slot)
+    if(update.photo)ids.add(slot);else ids.delete(slot)
+   }
+   book.photos=portraitIndex=[...ids]
+   query.runNow()
+   if(selected)document.querySelector('[data-person="'+selected+'"]')?.focus({preventScroll:true})
+   list.removeAttribute('data-offline')
+  }catch{list.dataset.offline='true'}finally{checking=false}
+ }
+ const tick=setInterval(sync,7000)
+ document.addEventListener('visibilitychange',sync)
+ $('dialog').addEventListener('close',sync)
+ cleanup.push(()=>{clearInterval(tick);document.removeEventListener('visibilitychange',sync);$('dialog').removeEventListener('close',sync)})
 }

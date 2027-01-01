@@ -35,6 +35,7 @@ function batch(){
    if(img.src&&face.isConnected)face.innerHTML='<img class="avatar" alt="" src="'+esc(img.src)+'">'
   })
  })
+ followClass()
 }
 async function thoughts(){
  const extra=await api('classVoices')
