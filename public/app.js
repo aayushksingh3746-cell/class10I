@@ -63,7 +63,7 @@ function include(file){
  }))
  return files.get(file)
 }
-const readOps=new Set(['start','homeVersion','book','diary','entryMedia','voices','classVoices','image','images','frame','albums','directory','friends','messages','chatList','thread','myVoice','recess','wall','session','devices','access','inbox','export','fullBackup','auditLog','portraitQueue','portraitCheck','voiceQueue'])
+const readOps=new Set(['start','homeVersion','book','diary','entryMedia','voices','classVoices','image','images','frame','albums','directory','friends','messages','chatList','thread','chatMedia','myVoice','recess','wall','session','devices','access','inbox','export','fullBackup','auditLog','portraitQueue','portraitCheck','voiceQueue'])
 async function api(op,data={}){
  if(demo)return tour(op,data)
  const maxTries=readOps.has(op)?2:1
@@ -206,7 +206,7 @@ async function home(state={}){
  show(initial);decorateHome()
  img.onerror=()=>{img.onerror=null;img.src='0.jpg';notify('Photo unavailable. Showing campus instead.')}
  clearInterval(homeTimer)
- homeTimer=setInterval(()=>refreshHome(false),30000)
+ homeTimer=setInterval(()=>refreshHome(false),12000)
  cleanup.push(()=>clearInterval(homeTimer))
 }
 function getRoute(){
@@ -295,7 +295,7 @@ function photoReader(photos,position,onChange){
  prev.onclick=()=>render(-1);next.onclick=()=>render(1)
  const key=e=>{if(e.key==='ArrowRight')render(1);else if(e.key==='ArrowLeft')render(-1)}
  dialog.addEventListener('keydown',key)
- dialog.addEventListener('close',()=>dialog.removeEventListener('keydown',key),{once:true})
+ dialog.addEventListener('close',()=>{dialog.removeEventListener('keydown',key);if(!route)refreshHome(false)},{once:true})
  let point
  viewer.ontouchstart=e=>point=e.touches.length===1?e.touches[0]:null
  viewer.ontouchend=e=>{

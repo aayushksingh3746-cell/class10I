@@ -1,4 +1,4 @@
-const CACHE = 'last-bell-v8.1';
+const CACHE = 'last-bell-v8.2';
 const STATIC_ASSETS = [
   '/0.woff2',
   '/1.woff2',

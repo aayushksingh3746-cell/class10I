@@ -44,3 +44,5 @@
 }
 @media print{.mobileDock{display:none!important}}
 @media(max-width:410px){.privacyBtn{width:36px;height:36px}}
+
+.voiceBtn{white-space:nowrap;padding:0 14px;min-height:44px}.voiceBtn.active{background:#892e2b!important;color:#fff!important;border-color:#892e2b!important}.voiceWrap{margin:2px 0}.chatBubble.mine .playVoice{background:rgba(255,255,255,.15);color:#fffdf6;border-color:rgba(255,255,255,.35)}

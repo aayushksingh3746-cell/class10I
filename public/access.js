@@ -237,14 +237,14 @@ function securityDesk(){
  }
  $('#changePassword').onclick=async()=>{
   const info=await api('passwordInfo')
-  popup(tag('My desk')+'<h3>Change password</h3><p>'+(info.first?'Enter the starter password printed on your card as your current password. ':'')+'Choose at least 8 characters. Saving signs you out everywhere. Your QR stays active. Replace lost cards through the committee.</p><form class="form" id="passwordForm">'+field('current','Current password','','password',160)+field('next','New password','','password',128)+field('repeat','Confirm new password','','password',128)+'<label class="showPass"><input type="checkbox" id="reveal"> Show passwords</label>'+submit('Save new password')+'</form>')
+  popup(tag('My desk')+'<h3>Change password</h3><p>'+(info.first?'Enter the starter password printed on your card as your current password. ':'')+'Choose at least 8 characters. Saving signs you out everywhere.</p><form class="form" id="passwordForm">'+field('current','Current password','','password',160)+field('next','New password','','password',128)+field('repeat','Confirm new password','','password',128)+'<label class="showPass"><input type="checkbox" id="reveal"> Show passwords</label><label class="showPass"><input type="checkbox" name="revokeQr" id="revokeQr"> Also invalidate my old QR card (if lost or shared)</label>'+submit('Save new password')+'</form>')
   const f=$('#passwordForm')
-  for(const input of f.querySelectorAll('[name]')){input.autocomplete=input.name==='current'?'current-password':'new-password';input.required=true}
-  $('#reveal').onchange=e=>f.querySelectorAll('[name]').forEach(i=>i.type=e.target.checked?'text':'password')
+  for(const input of f.querySelectorAll('input[type=password]')){input.autocomplete=input.name==='current'?'current-password':'new-password';input.required=true}
+  $('#reveal').onchange=e=>f.querySelectorAll('input[name=current],input[name=next],input[name=repeat]').forEach(i=>i.type=e.target.checked?'text':'password')
   form('#passwordForm',async d=>{
    if(d.next!==d.repeat)throw Error('The new passwords don’t match.')
    if(d.next===d.current||d.next.trim().length<8)throw Error('Choose a different password with at least 8 characters.')
-   await api('passwordChange',{proof:info.first?await temporary(user.id,d.current):await derive(d.current,info.salt,info.iters||600000),value:d.next})
+   await api('passwordChange',{proof:info.first?await temporary(user.id,d.current):await derive(d.current,info.salt,info.iters||600000),value:{password:d.next,revokeQr:!!$('#revokeQr')?.checked}})
    location.replace('/login?changed=1')
   })
  }
