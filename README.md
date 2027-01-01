@@ -1,43 +1,29 @@
-# Last Bell · Class 10 I Yearbook (V8.2)
+# Last Bell 8.3 · Class 10 I
 
-**Army Public School, L.B.S. Marg, Lucknow · Batch of 2026–27**
+This is an upgrade of your supplied 8.2 project for the existing Cloudflare Worker and class10i-db. Keep the original ZIP for reference. Your existing admin, student and teacher accounts remain in D1. This package contains no private admission cards or production database export.
 
-Cloudflare Worker + Cloudflare D1 (`class10i-db`) + static `public/` frontend. 100% backward-compatible with your existing D1 database, Admin password, and printed member QR passes.
+## Deploy from GitHub
 
-## What's New in V8.2
+1. Save the current repository commit and take a private D1 backup. The Admin JSON content export cannot restore the database. If using Wrangler with the correct Cloudflare account, run this from the project directory and keep the SQL outside the repo.
 
-### Name Fix
-- **Automatic name update**: One-time idempotent D1 migration (`v8_2_rename_ayushman_tripathi`) updates `Ayushman Trivedi` or `Ayushman Triphati` → **`Ayushman Tripathi`** in `people.name` and `voices.byline` on first Admin visit.
+   ```sh
+   npx wrangler d1 export class10i-db --remote --output=../class10i-before-83.sql
+   ```
 
-### Performance, Batching & Resilience
-- **Batched photo API (`images`)**: Teachers loads all 9 portraits in **1** API request (down from 9) and Memories loads all 6 scene photos in **1** API request (down from 6), with client-side caching.
-- **Individual teacher photo fallback**: A failed teacher portrait falls back to initials with an independent **Retry photo** button instead of breaking the page.
-- **Faster homepage sync**: Active-tab homepage version checks run every 12s and refresh immediately when closing the photo viewer.
-- **API timeouts & auto-retry**: 15-second `AbortController` timeout on all `/api/vault` calls plus automatic retry on transient read/network errors.
-- **Asset optimization**: `art.png` (2.9 MB) → `art.webp` (324 KB), `awes.jpg` resized to 10 KB, `.ttf` → `.woff2` with `font-display: swap`, per-page trimmed JS, and static-only service worker caching (`last-bell-v8.2`).
+   Check the backup before deployment. Treat it as confidential. See [Cloudflare's D1 export and restore guide](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
+2. Extract this ZIP. Commit worker.js and the entire public folder together at the same level as wrangler.jsonc. Preserve any custom routes, Worker name and the existing DB binding. Skip the documentation files if preferred. Never commit activation files, cards, SQL or passwords.
+3. Wait for the connected Worker deployment. The existing deploy command is npx wrangler deploy. Use the domain printed on the cards. This package requires the Worker and existing tables. GitHub Pages alone cannot run the backend.
+4. Visit /api/health and check version 8.3 and ready true. Close old tabs and reopen the homepage. Open /admin with your existing login. Verify the V8.3 label and roster. Opening Admin does not reset passwords. The name correction from 8.2 is retained.
+5. Use two consenting accounts and a signed-out browser to check a profile photo change. Leave Our Class visible on the second account. Also test a remove, a public submission, a private message and microphone permissions on a real phone.
 
-### Reliability & Bug Fixes
-- **Paginated School Diary**: Loads 20 entries at a time with a **Load older memories** button and total counter (fixes the V7 `LIMIT 200` cutoff where older entries disappeared).
-- **Post-publish diary editing**: Members (and Admin) can edit their own diary entries after publishing.
-- **Auto-saved drafts & `beforeunload` guards**: Unsaved work in School Diary, Profile Editor, and Private Messages is preserved in `localStorage` and restored on reload.
-- **Complete Admin JSON backup**: Clearly separates **Complete yearbook backup (JSON)** (includes diary, voices, class stories, nickname votes, recess picks, feedback, and audit log), **Light yearbook export (JSON)**, and **Raw Cloudflare D1 SQL backup** (`npx wrangler d1 export`).
+## Everyday use
 
-### Login, Devices & Privacy
-- **Optional QR invalidation on password change**: Members can check *"Also invalidate my old QR card (if lost or shared)"* when changing their password—immediately revoking any copied QR pass while keeping their new password active.
-- **Signed-in devices manager**: View all active devices in **My Desk → Signed-in devices** with last-active time, per-device sign-out, and **Sign out everywhere**.
-- **Visible lockout countdown**: Live ticking retry timer when password sign-in is paused (QR pass still works immediately).
-- **Destination & `?to=` preservation**: Signing in from a deep link (such as `/inbox?to=t_1`) returns you to that exact conversation or page.
-- **Privacy Shield**: Header shield toggle / `Alt+L` blurs private content on shared devices; EXIF metadata is stripped on upload; PBKDF2 uses 100k iterations on new `'v8:'` salts while keeping existing Admin logins working.
+My Desk → tap your portrait → choose a photo → crop → Use this photo. Signed-in students, teachers and the committee can see it. Remove it from the same panel. The public homepage is a separate destination. Only publish group photographs that everyone pictured has agreed to share.
 
-### Messaging, Admin & Mobile UX
-- **WhatsApp-style private chat**: Incremental polling every 4s (`afterSeq`), **15-second voice notes**, unread badges and message previews, sent (`✓`) / read (`✓✓`) indicators, reply-to-message quotes, in-conversation search, decoupled send queue, and retryable failed messages.
-- **Committee activity log**: Admin Overview displays the latest 20 committee actions.
-- **Mobile bottom navigation bar**: Fixed 5-tab quick dock on phone screens (`<= 760px`).
+My Desk → Edit profile saves your own nickname and text directly. Your classmates' suggestions about you stay under your control. Classroom posts go to members. For public diary entries, both the first publication and edited versions require review. The previous public version disappears while the edit awaits review.
 
-## Deploy
+Use Admin → People & QR to replace lost passes. A working QR is a login credential. To retire an old QR when setting a password, use the QR invalidation option. Reissue it if a new scan is needed. Never share access cards with AI services.
 
-```bash
-npx wrangler deploy
-```
+## Recovery
 
-No manual SQL migrations are needed; new lightweight tables (`bell_session_meta`, `bell_chat_reads`, `bell_chat_media`, `bell_audit`) are created automatically on first use.
+Version 8.3 creates class_revision and chat_delivery automatically on first use. No manual schema wipe is needed. If deployment fails, preserve the database and investigate build logs. Do not reopen an earlier Admin build with the automatic v7_member_passwords migration unless its status has been checked. For data recovery, import the SQL backup into a separate empty test database, verify the roster and records privately, then plan the binding switch. A code rollback cannot restore data edits.

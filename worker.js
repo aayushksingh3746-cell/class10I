@@ -1,6 +1,6 @@
 const ride=['ride1.jpg','ride2.jpg']
 const originals=['0.jpg',...ride]
-const VERSION=8.2
+const VERSION=8.3
 const ensured=new Set()
 const rateHits=new Map()
 function readSlide(raw,i){
@@ -33,7 +33,7 @@ function throttle(ip){
  const rec=rateHits.get(ip)
  if(!rec||now>rec.reset){rateHits.set(ip,{n:1,reset:now+300000});return}
  rec.n++
- check(rec.n<=40,'Too many sign-in attempts. Please wait a few minutes.',429,{retryAfter:Math.max(1,Math.ceil((rec.reset-now)/1000))})
+ check(rec.n<=120,'Too many sign-in attempts. Please wait a few minutes.',429,{retryAfter:Math.max(1,Math.ceil((rec.reset-now)/1000))})
 }
 export default {async fetch(req,env){
  const url=new URL(req.url)
@@ -73,7 +73,7 @@ export default {async fetch(req,env){
  const initSessionMeta=()=>ensure('bell_session_meta','CREATE TABLE IF NOT EXISTS bell_session_meta(token TEXT PRIMARY KEY,device TEXT,created INTEGER,seen INTEGER)')
  const initLocks=()=>ensure('diary_locks','CREATE TABLE IF NOT EXISTS diary_locks(id TEXT PRIMARY KEY,salt TEXT NOT NULL,verifier TEXT,tries INTEGER DEFAULT 0,blocked INTEGER DEFAULT 0)')
  if(op==='challenge'||op==='login'){
-  throttle(req.headers.get('CF-Connecting-IP')||'')
+  if(op==='login')throttle(req.headers.get('CF-Connecting-IP')||'')
   const bad='Check your username and password or scan a current pass.'
   const normal=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase()
   const name=normal(id)
@@ -146,22 +146,10 @@ export default {async fetch(req,env){
  const person=cookie&&await one('SELECT p.id,p.name FROM people p JOIN bell_sessions b ON b.owner=p.id AND b.pass=p.digest WHERE token=? AND b.until_at>unixepoch() AND p.expires>unixepoch()',sid)
  const me=person?.id,admin=me==='admin',t=teacher.test(me),s=student.test(me)
  if(viewer&&op!=='start')check(viewer===me,'Account changed. Reopen the page before saving.',401)
- // Run only on authenticated Admin startup. The marker and cleanup commit together.
+ // Name correction only. Opening Admin never resets member credentials.
  let resetAt=0
  if(admin&&op==='start'&&['admin','editor'].includes(value)){
   await ensure('bell_migrations','CREATE TABLE IF NOT EXISTS bell_migrations(name TEXT PRIMARY KEY, applied INTEGER NOT NULL)')
-  const migration='v7_member_passwords'
-  const done=await one('SELECT applied FROM bell_migrations WHERE name=?',migration)
-  if(!done){
-   await initLocks();await initSessions()
-   const once=" AND NOT EXISTS(SELECT 1 FROM bell_migrations WHERE name=?)"
-   await db.batch([
-    q("UPDATE diary_locks SET verifier=NULL,salt='v8:'||lower(hex(randomblob(16))),tries=0,blocked=0 WHERE (id GLOB 'stu_[0-9][0-9]' OR id GLOB 't_[1-9]')"+once,migration),
-    q("DELETE FROM bell_sessions WHERE (owner GLOB 'stu_[0-9][0-9]' OR owner GLOB 't_[1-9]')"+once,migration),
-    q("INSERT OR IGNORE INTO bell_migrations VALUES(?,unixepoch())",migration)
-   ])
-  }
-  resetAt=done?.applied||(await one('SELECT applied FROM bell_migrations WHERE name=?',migration)).applied
   const renameMig='v8_2_rename_ayushman_tripathi'
   if(!await one('SELECT 1 FROM bell_migrations WHERE name=?',renameMig)){
    await ensure('voices','CREATE TABLE IF NOT EXISTS voices(owner TEXT PRIMARY KEY,ref TEXT UNIQUE,body TEXT,byline TEXT,state TEXT)')
@@ -202,7 +190,7 @@ export default {async fetch(req,env){
     if(admin)await logAudit('diary_delete',id)
    }else{
     check(admin)
-    await q('UPDATE bell_diary SET live=? WHERE ref=?',value==='publish'?1:0,id).run()
+    check((await q('UPDATE bell_diary SET live=? WHERE ref=?',value==='publish'?1:0,id).run()).meta.changes,'Entry changed. Refresh before reviewing.',409)
     await logAudit(value==='publish'?'diary_publish':'diary_hide',id)
    }
    return out()
@@ -211,17 +199,18 @@ export default {async fetch(req,env){
    check(isObj(value),'Invalid diary edit.',400)
    const {day='',title='',body=''}=value
    check(/^20\d\d-\d\d-\d\d$/.test(day)&&String(title).trim()&&String(title).length<=90&&String(body).trim()&&String(body).length<=900,'Check all required diary fields.',400)
-   const res=await q('UPDATE bell_diary SET day=?,title=?,body=? WHERE ref=? AND (owner=? OR ?=1)',day,String(title).trim(),String(body).trim(),id,me,admin?1:0).run()
-   check(res.meta.changes,'Entry not found.',404)
-   return out()
+   const ref=crypto.randomUUID()
+   const res=await q("UPDATE bell_diary SET ref=?,day=?,title=?,body=?,live=CASE WHEN audience='public' THEN 0 ELSE live END WHERE ref=? AND (owner=? OR ?=1)",ref,day,String(title).trim(),String(body).trim(),id,me,admin?1:0).run()
+   check(res.meta.changes,'Entry changed. Reload to see its latest version.',409)
+   return out({ref})
   }
   check(isObj(value),'Invalid diary entry.',400)
   const {day='',title='',body='',media='',audience='',consent}=value
   check(consent&&['public','class'].includes(audience)&&/^20\d\d-\d\d-\d\d$/.test(day)&&String(title).trim()&&String(title).length<=90&&String(body).trim()&&String(body).length<=900,'Check all required diary fields.',400)
   const kind=!media?'text':validImage(media)?'photo':'audio'
   if(kind==='audio')check(typeof media==='string'&&media.length<420000&&/^data:audio\/(webm|mp4|mpeg|ogg|wav);base64,[A-Za-z0-9+/]+=*$/.test(media),'Use a shorter audio clip.',400)
-  check(admin||(await one('SELECT count(*) AS n FROM bell_diary WHERE owner=?',me)).n<12,'Please remove an older contribution first.')
-  await q('INSERT INTO bell_diary VALUES(?,?,?,?,?,?,?,?,?)',crypto.randomUUID(),me,day,String(title).trim(),String(body).trim(),kind,media,audience,audience==='class'?1:0).run()
+  const nonce=typeof value.nonce==='string'&&value.nonce.length===36?await sha('diary/'+me+'/'+value.nonce):crypto.randomUUID()
+  await q('INSERT OR IGNORE INTO bell_diary VALUES(?,?,?,?,?,?,?,?,?)',nonce,me,day,String(title).trim(),String(body).trim(),kind,media,audience,audience==='class'?1:0).run()
   return out()
  }
  if(op==='start'&&(value==='home'||value==='editor'&&admin)||op==='homeAdmin'){
@@ -242,13 +231,28 @@ export default {async fetch(req,env){
   return out(response)
  }
  if(op==='homeVersion')return out({revision:(await cfg(601)).revision||''})
- if(op==='start')return out({user:person||null,cover:await cfg(2),version:VERSION,resetAt})
+ if(op==='start'&&(!person||value!=='member'))return out({user:person||null,cover:await cfg(2),version:VERSION,resetAt})
  if(op==='image'&&[10,11,12].includes(slot)){
   const photo=readSlide((await one('SELECT links FROM config WHERE id=?',slot))?.links,slot-10)
   return out(photo.access==='public'||me?photo:readSlide(null,slot-10))
  }
  check(admin||s||t,'Please sign in again.',401)
- if(op==='session')return out({id:me})
+ if(op==='session'){
+  await initSessionMeta()
+  await q('UPDATE bell_session_meta SET seen=unixepoch() WHERE token=? AND seen<unixepoch()-60',sid).run()
+  return out({id:me})
+ }
+ const registerWrite=who=>q('INSERT OR REPLACE INTO class_revision(owner,stamp) VALUES(?,?)',who,crypto.randomUUID())
+ if(['ownPhoto','portraitReview','portrait','profile','nickChoose','registerCheck','book','start'].includes(op)){
+  await ensure('class_revision','CREATE TABLE IF NOT EXISTS class_revision(owner TEXT PRIMARY KEY,stamp TEXT NOT NULL)')
+ }
+ if(op==='registerCheck'){
+  const changes=await all('SELECT owner,stamp FROM class_revision')
+  const changed=changes.filter(x=>x.stamp!==value?.[x.owner]&&student.test(x.owner))
+  if(!changed.length)return out([])
+  const rows=await all("SELECT id,profile,EXISTS(SELECT 1 FROM config WHERE id=100+cast(substr(p.id,5) as integer)) AS photo FROM people p WHERE id IN (SELECT value FROM json_each(?))",JSON.stringify(changed.map(x=>x.owner)))
+  return out(rows.map(r=>({...r,profile:JSON.parse(r.profile||'{}'),stamp:changed.find(x=>x.owner===r.id).stamp})))
+ }
  if(op==='devices'||op==='revokeDevice'){
   await initSessions();await initSessionMeta()
   if(op==='revokeDevice'){
@@ -316,11 +320,19 @@ export default {async fetch(req,env){
   }
   return out(res)
  }
- if(op==='book'){
+ if(op==='book'||op==='start'){
   if(admin)await q("INSERT OR IGNORE INTO people(id,name) SELECT 't_9','Alka Srivastava' WHERE (SELECT count(*) FROM people WHERE id GLOB 't_[1-8]')=8").run()
-  const members=await all("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' OR id GLOB 't_*' ORDER BY id")
-  const notes=await all("SELECT * FROM notes WHERE (published=1 AND target='batch') OR author=? OR (published=1 AND target=?)",t?me:'-',s?me:'-')
-  return out({members:members.map(m=>({...m,profile:JSON.parse(m.profile||'{}')})),notes,copy:await cfg(3),links:await cfg(1)})
+  const result=await db.batch([
+   q("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' OR id GLOB 't_*' ORDER BY id"),
+   q("SELECT * FROM notes WHERE (published=1 AND target='batch') OR author=? OR (published=1 AND target=?)",t?me:'-',s?me:'-'),
+   q("SELECT id,links FROM config WHERE id IN (1,2,3)"),
+   q("SELECT owner,stamp FROM class_revision"),
+   q("SELECT id FROM config WHERE id BETWEEN 101 AND 144")
+  ])
+  const [members,notes,config,stamps,photos]=result.map(x=>x.results)
+  const state=Object.fromEntries(config.map(x=>[x.id,JSON.parse(x.links||'{}')]))
+  const book={members:members.map(m=>({...m,profile:JSON.parse(m.profile||'{}')})),notes,copy:state[3]||{},links:state[1]||{},stamps:Object.fromEntries(stamps.map(x=>[x.owner,x.stamp])),photos:photos.map(x=>x.id)}
+  return op==='book'?out(book):out({user:person,book,version:VERSION,cover:state[2]||{}})
  }
  const clean=(str,n=500)=>String(str||'').trim().slice(0,n)
  if(op==='recess'||op==='recessPick'){
@@ -349,7 +361,7 @@ export default {async fetch(req,env){
   await ensure('pending_pics','CREATE TABLE IF NOT EXISTS pending_pics(owner TEXT PRIMARY KEY,ref TEXT UNIQUE,src TEXT)')
   await db.batch([
    value===null?q('DELETE FROM config WHERE id=?',code):q('INSERT OR REPLACE INTO config(id,links) VALUES(?,?)',code,value),
-   q('DELETE FROM pending_pics WHERE owner=?',me)
+   q('DELETE FROM pending_pics WHERE owner=?',me),registerWrite(me)
   ])
   return out()
  }
@@ -372,6 +384,7 @@ export default {async fetch(req,env){
    const writes=[]
    if(value.allow===true)writes.push(q('INSERT OR REPLACE INTO config(id,links) SELECT ?,src FROM pending_pics WHERE owner=? AND ref=?',100+Number(id.slice(4)),id,value.ref))
    writes.push(q('DELETE FROM pending_pics WHERE owner=? AND ref=?',id,value.ref))
+   writes.push(registerWrite(id))
    await db.batch(writes)
    await logAudit(value.allow===true?'portrait_approve':'portrait_decline',id)
   }
@@ -394,6 +407,7 @@ export default {async fetch(req,env){
    }else{
     check(id===me)
     check((await q("UPDATE people SET profile=json_set(COALESCE(NULLIF(profile,''),'{}'),'$.nick',c.nick) FROM class_stories AS c WHERE people.id=? AND subject=people.id AND c.ref=? AND c.live=1 AND c.nick<>''",me,value).run()).meta.changes)
+    await registerWrite(me).run()
    }
    return out()
   }
@@ -454,26 +468,37 @@ export default {async fetch(req,env){
   if(op==='sendChat'){
    check(await one('SELECT id FROM people WHERE id=?',id))
    check((await one('SELECT COUNT(*) AS n FROM bell_chat WHERE author=? AND created>unixepoch()-60',me)).n<25,'Please wait a minute before sending more.',429)
+   await ensure('chat_delivery','CREATE TABLE IF NOT EXISTS chat_delivery(sender TEXT,nonce TEXT,PRIMARY KEY(sender,nonce))')
+   const nonce=typeof slot==='string'&&slot.length===36?slot:crypto.randomUUID()
+   let text,audio
    if(isObj(value)&&value.audio){
-    const audio=value.audio,secs=Math.min(15,Math.max(1,Math.round(Number(value.secs)||1)))
-    check(typeof audio==='string'&&audio.length<380000&&/^data:audio\/(webm|mp4|mpeg|ogg|wav);base64,[A-Za-z0-9+/]+=*$/.test(audio),'Voice note must be 15 seconds or shorter.',400)
-    const inserted=await one('INSERT INTO bell_chat(author,recipient,body,created) VALUES(?,?,?,unixepoch()) RETURNING seq',me,id,'[[voice:'+secs+']]')
-    if(inserted?.seq)await q('INSERT OR REPLACE INTO bell_chat_media(seq,media) VALUES(?,?)',inserted.seq,audio).run()
+    audio=value.audio
+    check(typeof audio==='string'&&audio.length<380000&&/^data:audio\/(webm|mp4|mpeg|ogg|wav);base64,[A-Za-z0-9+/]+=*$/.test(audio),'Use a shorter voice note.',400)
+    text='[[voice:'+Math.min(15,Math.max(1,Math.round(Number(value.secs)||1)))+']]'
    }else{
     check(typeof value==='string'&&value.trim()&&value.length<=1200,'Write up to 1,200 characters.',400)
-    await q('INSERT INTO bell_chat(author,recipient,body,created) VALUES(?,?,?,unixepoch())',me,id,value.trim()).run()
+    text=value.trim()
    }
+   const once=' WHERE NOT EXISTS(SELECT 1 FROM chat_delivery WHERE sender=? AND nonce=?)'
+   const writes=[q('INSERT INTO bell_chat(author,recipient,body,created) SELECT ?,?,?,unixepoch()'+once,me,id,text,me,nonce)]
+   if(audio)writes.push(q('INSERT INTO bell_chat_media(seq,media) SELECT (SELECT max(seq) FROM bell_chat WHERE author=? AND recipient=?),?'+once,me,id,audio,me,nonce))
+   writes.push(q('INSERT OR IGNORE INTO chat_delivery VALUES(?,?)',me,nonce))
+   await db.batch(writes)
   }
   if(op==='removeChat'){
-   const del=await q('DELETE FROM bell_chat WHERE seq=? AND author=? AND recipient=?',value,me,id).run()
-   if(del.meta.changes)await q('DELETE FROM bell_chat_media WHERE seq=?',value).run()
+   await db.batch([
+    q('DELETE FROM bell_chat_media WHERE seq IN (SELECT seq FROM bell_chat WHERE seq=? AND author=? AND recipient=?)',value,me,id),
+    q('DELETE FROM bell_chat WHERE seq=? AND author=? AND recipient=?',value,me,id)
+   ])
   }
   if(op==='thread'&&isObj(value)&&Number.isSafeInteger(value.after)&&value.after>=0){
    const fresh=await all('SELECT * FROM bell_chat WHERE seq>? AND ((author=? AND recipient=?) OR (recipient=? AND author=?)) ORDER BY seq ASC LIMIT 100',value.after,me,id,me,id)
    const top=fresh.length?fresh[fresh.length-1].seq:value.after
-   if(top>0)await q('INSERT INTO bell_chat_reads VALUES(?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET last_seq=MAX(last_seq,excluded.last_seq)',me,id,top).run()
+   if(fresh.length&&top>0)await q('INSERT INTO bell_chat_reads VALUES(?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET last_seq=MAX(last_seq,excluded.last_seq)',me,id,top).run()
    const peerRead=(await one('SELECT last_seq FROM bell_chat_reads WHERE owner=? AND peer=?',id,me))?.last_seq||0
-   return out({items:fresh,peerRead})
+   const visible=Array.isArray(value.visible)?value.visible.filter(Number.isSafeInteger).slice(-500):[]
+   const active=visible.length?await all("SELECT seq FROM bell_chat WHERE seq IN (SELECT value FROM json_each(?)) AND ((author=? AND recipient=?) OR (recipient=? AND author=?))",JSON.stringify(visible),me,id,me,id):[]
+   return out({items:fresh,peerRead,removed:visible.filter(n=>!active.some(r=>r.seq===n))})
   }
   const before=Number.isSafeInteger(slot)&&slot>0?slot:Number.MAX_SAFE_INTEGER
   const items=(await all('SELECT * FROM bell_chat WHERE seq<? AND ((author=? AND recipient=?) OR (recipient=? AND author=?)) ORDER BY seq DESC LIMIT 50',before,me,id,me,id)).reverse()
@@ -526,6 +551,7 @@ export default {async fetch(req,env){
    check(validImage(value),'Choose a smaller photo.',400)
    await q('INSERT OR REPLACE INTO config(id,links) VALUES(?,?)',code,value).run()
   }
+  await registerWrite(id).run()
   await logAudit(value?'portrait_set':'portrait_remove',id)
   return out()
  }
@@ -579,7 +605,7 @@ export default {async fetch(req,env){
   check(isObj(value),'Invalid profile.',400)
   const profile=JSON.parse((await one('SELECT profile FROM people WHERE id=?',me)).profile||'{}')
   for(const k of ['nick','quote','likely','memory','thought'])profile[k]=clean(value[k],750)
-  await q('UPDATE people SET profile=? WHERE id=?',JSON.stringify(profile),me).run()
+  await db.batch([q('UPDATE people SET profile=? WHERE id=?',JSON.stringify(profile),me),registerWrite(me)])
  }else if(op==='message'){
   check(clean(value),'Enter a message.',400)
   await q('INSERT INTO feedback(sender,body,sent) VALUES(?,?,?)',me,clean(value,1200),Date.now()).run()
@@ -635,14 +661,14 @@ export default {async fetch(req,env){
     all('SELECT id,links FROM config ORDER BY id'),
     all('SELECT * FROM feedback ORDER BY sent DESC'),
     all('SELECT ref,owner,day,title,body,kind,audience,live FROM bell_diary ORDER BY day DESC,rowid DESC'),
-    all('SELECT * FROM voices ORDER BY rowid DESC'),
-    all('SELECT * FROM class_stories ORDER BY rowid DESC'),
-    all('SELECT * FROM nick_votes'),
+    all("SELECT * FROM voices WHERE state IN ('live','class') ORDER BY rowid DESC"),
+    all('SELECT * FROM class_stories WHERE live=1 ORDER BY rowid DESC'),
+    [],
     all('SELECT * FROM legacy_posts ORDER BY rowid DESC'),
-    all('SELECT * FROM recess_picks'),
+    [],
     all('SELECT * FROM bell_audit ORDER BY id DESC LIMIT 100')
    ])
-   return out({saved:new Date().toISOString(),version:VERSION,note:'Includes all yearbook content, diary metadata, voices, stories, votes, recess picks, feedback and audit log. Password hashes, active sessions, private teacher letters and private 1-to-1 chats are excluded for privacy (use Wrangler D1 export for raw SQL).',people,notes,config,feedback,diary:diaryRows,voices,class_stories:stories,nick_votes:votes,tributes,recess_picks:recessPicks,audit})
+   return out({saved:new Date().toISOString(),version:VERSION,note:'Partial export. Excludes private drafts, pending stories, nickname votes, student-only lunch picks and diary attachments. Password hashes, active sessions, private teacher letters and private 1-to-1 chats are excluded for privacy (use Wrangler D1 export for raw SQL).',people,notes,config,feedback,diary:diaryRows,voices,class_stories:stories,nick_votes:votes,tributes,recess_picks:recessPicks,audit})
   }
   if(op==='auditLog'){
    await initAudit()
