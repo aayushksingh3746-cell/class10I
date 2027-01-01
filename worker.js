@@ -1,6 +1,6 @@
 const ride=['ride1.jpg','ride2.jpg']
 const originals=['0.jpg',...ride]
-const VERSION=8.3
+const VERSION=9
 const ensured=new Set()
 const rateHits=new Map()
 function readSlide(raw,i){
@@ -47,7 +47,14 @@ export default {async fetch(req,env){
   'Cross-Origin-Opener-Policy':'same-origin',
   'Strict-Transport-Security':'max-age=31536000; includeSubDomains'
  }
- const out=(data={},status=200)=>Response.json(data,{headers,status})
+ const started=Date.now(),trace=crypto.randomUUID()
+ const out=(data={},status=200)=>{
+  const ms=Date.now()-started
+  headers['Server-Timing']='worker;dur='+ms
+  headers['X-Request-ID']=trace
+  if(status>=500||ms>2000)console.warn(JSON.stringify({event:status>=500?'request_error':'slow_request',trace,status,ms}))
+  return Response.json(data,{headers,status})
+ }
  try{
  const db=env.DB,q=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql)
  const one=(...args)=>q(...args).first(), all=async(...args)=>(await q(...args).all()).results
@@ -55,7 +62,7 @@ export default {async fetch(req,env){
  const cfg=async id=>JSON.parse((await one('SELECT links FROM config WHERE id=?',id))?.links||'{}')
  const set=(id,v)=>q('INSERT OR REPLACE INTO config(id,links) VALUES(?,?)',id,JSON.stringify(v)).run()
  const initAudit=()=>ensure('bell_audit','CREATE TABLE IF NOT EXISTS bell_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,action TEXT NOT NULL,detail TEXT)')
- const logAudit=async(action,detail='')=>{try{await initAudit();await q('INSERT INTO bell_audit(at,action,detail) VALUES(unixepoch(),?,?)',String(action).slice(0,40),String(detail||'').slice(0,180)).run()}catch{}}
+ const logAudit=async(action,detail='')=>{try{await initAudit();await q('INSERT INTO bell_audit(at,action,detail) VALUES(unixepoch(),?,?)',String(action).slice(0,40),String(detail||'').slice(0,100)).run();await q('DELETE FROM bell_audit WHERE id <= (SELECT max(id)-500 FROM bell_audit)').run()}catch{console.warn(JSON.stringify({event:'audit_write_failed',trace}))}}
  if(url.pathname==='/api/health')return out({ready:!!await one("SELECT 1 FROM people WHERE id='admin' AND expires>unixepoch() AND digest IS NOT NULL"),version:VERSION})
  const ct=(req.headers.get('content-type')||'').toLowerCase()
  check(url.pathname==='/api/vault'&&req.method==='POST'&&req.headers.get('Origin')===url.origin&&ct.startsWith('application/json'))
@@ -168,17 +175,23 @@ export default {async fetch(req,env){
  }
  if(['diary','entryMedia','sendEntry','editEntry','updateEntry'].includes(op)){
   await ensure('bell_diary','CREATE TABLE IF NOT EXISTS bell_diary(ref TEXT PRIMARY KEY,owner TEXT,day TEXT,title TEXT,body TEXT,kind TEXT,media TEXT,audience TEXT,live INTEGER)')
+  await ensure('journal_day9','CREATE INDEX IF NOT EXISTS journal_day9 ON bell_diary(day)')
   if(op==='diary'){
-   const where="(live=1 AND (audience='public' OR ?=1)) OR owner=? OR ?=1"
+   const mine=value?.mine===true
+   if(mine)check(person)
+   const where=mine?'owner=?':"(live=1 AND (audience='public' OR ?=1)) OR owner=? OR ?=1"
    if(isObj(value)&&value.paged){
     const limit=Math.min(50,Math.max(5,Number(value.limit)||20))
-    const offset=Math.max(0,Number(value.offset)||0)
-    const [rows,cnt]=await Promise.all([
-     all("SELECT ref,day,title,body,kind,audience,live,CASE WHEN audience='class' THEN (SELECT name FROM people WHERE id=bell_diary.owner) END AS byline,owner=? AS mine FROM bell_diary WHERE "+where+" ORDER BY day DESC,rowid DESC LIMIT ? OFFSET ?",me||'',person?1:0,me||'',admin?1:0,limit+1,offset),
-     one("SELECT count(*) AS n FROM bell_diary WHERE "+where,person?1:0,me||'',admin?1:0)
+    const cursor=value.cursor
+    if(cursor)check(typeof cursor.day==='string'&&Number.isSafeInteger(cursor.seq))
+    const args=mine?[me]:[person?1:0,me||'',admin?1:0]
+    const page=cursor?' AND (day,rowid)<(?,?)':''
+    const res=await db.batch([
+     q("SELECT rowid AS seq,ref,day,title,body,kind,audience,live,CASE WHEN audience='class' THEN (SELECT name FROM people WHERE id=bell_diary.owner) END AS byline,owner=? AS mine FROM bell_diary WHERE ("+where+")"+page+" ORDER BY day DESC,rowid DESC LIMIT ? OFFSET ?",me||'',...args,...(cursor?[cursor.day,cursor.seq]:[]),limit+1,cursor?0:Math.max(0,Number(value.offset)||0)),
+     q("SELECT count(*) AS n FROM bell_diary WHERE "+where,...args)
     ])
-    const hasMore=rows.length>limit
-    return out({items:hasMore?rows.slice(0,limit):rows,hasMore,nextOffset:offset+Math.min(rows.length,limit),total:cnt?.n||0})
+    const rows=res[0].results,items=rows.slice(0,limit),last=items.at(-1)
+    return out({items,hasMore:rows.length>limit,cursor:last?{day:last.day,seq:last.seq}:null,nextOffset:(Number(value.offset)||0)+items.length,total:res[1].results[0].n})
    }
    return out(await all("SELECT ref,day,title,body,kind,audience,live,CASE WHEN audience='class' THEN (SELECT name FROM people WHERE id=bell_diary.owner) END AS byline,owner=? AS mine FROM bell_diary WHERE "+where+" ORDER BY day DESC,rowid DESC LIMIT 200",me||'',person?1:0,me||'',admin?1:0))
   }
@@ -322,9 +335,12 @@ export default {async fetch(req,env){
  }
  if(op==='book'||op==='start'){
   if(admin)await q("INSERT OR IGNORE INTO people(id,name) SELECT 't_9','Alka Srivastava' WHERE (SELECT count(*) FROM people WHERE id GLOB 't_[1-8]')=8").run()
+  const page=op==='book'?'book':payload.page
+  const letters=page==='desk'||page==='book'
+  const full=letters||['batch','thoughts','admin'].includes(page)
   const result=await db.batch([
-   q("SELECT id,name,roll,profile FROM people WHERE id GLOB 'stu_*' OR id GLOB 't_*' ORDER BY id"),
-   q("SELECT * FROM notes WHERE (published=1 AND target='batch') OR author=? OR (published=1 AND target=?)",t?me:'-',s?me:'-'),
+   q("SELECT id,name,roll,"+(full?'profile':"'{}' AS profile")+"  FROM people WHERE id GLOB 'stu_*' OR id GLOB 't_*' ORDER BY id"),
+   q("SELECT * FROM notes WHERE (published=1 AND target='batch') OR author=? OR (published=1 AND target=?)",letters&&t?me:'-',letters&&s?me:'-'),
    q("SELECT id,links FROM config WHERE id IN (1,2,3)"),
    q("SELECT owner,stamp FROM class_revision"),
    q("SELECT id FROM config WHERE id BETWEEN 101 AND 144")
@@ -452,10 +468,11 @@ export default {async fetch(req,env){
   await ensure('bell_chat','CREATE TABLE IF NOT EXISTS bell_chat(seq INTEGER PRIMARY KEY AUTOINCREMENT,author TEXT NOT NULL,recipient TEXT NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL)')
   await ensure('bell_chat_reads','CREATE TABLE IF NOT EXISTS bell_chat_reads(owner TEXT NOT NULL,peer TEXT NOT NULL,last_seq INTEGER NOT NULL,PRIMARY KEY(owner,peer))')
   await ensure('bell_chat_media','CREATE TABLE IF NOT EXISTS bell_chat_media(seq INTEGER PRIMARY KEY,media TEXT NOT NULL)')
+  await ensure('chat_pair','CREATE INDEX IF NOT EXISTS chat_pair9 ON bell_chat(author,recipient,seq)')
+  await ensure('chat_in','CREATE INDEX IF NOT EXISTS chat_in9 ON bell_chat(recipient,author,seq)')
   if(op==='chatList'){
    return out(await all(`SELECT peer,recent,
-    (SELECT count(*) FROM bell_chat m WHERE m.author=c.peer AND m.recipient=? AND m.seq>COALESCE((SELECT last_seq FROM bell_chat_reads r WHERE r.owner=? AND r.peer=c.peer),0)) AS unread,
-    (SELECT substr(m.body,1,70) FROM bell_chat m WHERE m.seq=c.recent) AS preview
+    (SELECT count(*) FROM bell_chat m WHERE m.author=c.peer AND m.recipient=? AND m.seq>COALESCE((SELECT last_seq FROM bell_chat_reads r WHERE r.owner=? AND r.peer=c.peer),0)) AS unread
     FROM (SELECT CASE WHEN author=? THEN recipient ELSE author END AS peer,max(seq) AS recent FROM bell_chat WHERE author=? OR recipient=? GROUP BY peer) c ORDER BY recent DESC`,me,me,me,me,me))
   }
   check((s&&teacher.test(id))||(t&&student.test(id)))
@@ -491,10 +508,17 @@ export default {async fetch(req,env){
     q('DELETE FROM bell_chat WHERE seq=? AND author=? AND recipient=?',value,me,id)
    ])
   }
+  if(op==='thread'&&Number.isSafeInteger(value?.seen)&&value.seen>0){
+   await q("INSERT INTO bell_chat_reads(owner,peer,last_seq) SELECT ?,?,seq FROM bell_chat WHERE seq=? AND recipient=? AND author=? ON CONFLICT(owner,peer) DO UPDATE SET last_seq=max(last_seq,excluded.last_seq)",me,id,value.seen,me,id).run()
+  }
+  if(op==='thread'&&typeof value?.search==='string'){
+   const term=value.search.trim().slice(0,100)
+   check(term)
+   const hits=await all("SELECT seq,author,created,body FROM bell_chat WHERE ((author=? AND recipient=?) OR (recipient=? AND author=?)) AND instr(lower(body),lower(?))>0 ORDER BY seq DESC LIMIT 101",me,id,me,id,term)
+   return out({items:hits.slice(0,100).reverse(),more:hits.length>100})
+  }
   if(op==='thread'&&isObj(value)&&Number.isSafeInteger(value.after)&&value.after>=0){
    const fresh=await all('SELECT * FROM bell_chat WHERE seq>? AND ((author=? AND recipient=?) OR (recipient=? AND author=?)) ORDER BY seq ASC LIMIT 100',value.after,me,id,me,id)
-   const top=fresh.length?fresh[fresh.length-1].seq:value.after
-   if(fresh.length&&top>0)await q('INSERT INTO bell_chat_reads VALUES(?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET last_seq=MAX(last_seq,excluded.last_seq)',me,id,top).run()
    const peerRead=(await one('SELECT last_seq FROM bell_chat_reads WHERE owner=? AND peer=?',id,me))?.last_seq||0
    const visible=Array.isArray(value.visible)?value.visible.filter(Number.isSafeInteger).slice(-500):[]
    const active=visible.length?await all("SELECT seq FROM bell_chat WHERE seq IN (SELECT value FROM json_each(?)) AND ((author=? AND recipient=?) OR (recipient=? AND author=?))",JSON.stringify(visible),me,id,me,id):[]
@@ -502,10 +526,6 @@ export default {async fetch(req,env){
   }
   const before=Number.isSafeInteger(slot)&&slot>0?slot:Number.MAX_SAFE_INTEGER
   const items=(await all('SELECT * FROM bell_chat WHERE seq<? AND ((author=? AND recipient=?) OR (recipient=? AND author=?)) ORDER BY seq DESC LIMIT 50',before,me,id,me,id)).reverse()
-  if(!slot&&items.length){
-   const top=items[items.length-1].seq
-   await q('INSERT INTO bell_chat_reads VALUES(?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET last_seq=MAX(last_seq,excluded.last_seq)',me,id,top).run()
-  }
   const peerRead=(await one('SELECT last_seq FROM bell_chat_reads WHERE owner=? AND peer=?',id,me))?.last_seq||0
   if(isObj(value)&&value.meta)return out({items,peerRead})
   return out(items)
@@ -539,7 +559,7 @@ export default {async fetch(req,env){
    const clip=clean(value.clip,1500)
    check(validImage(value.src)&&clean(value.album)&&clean(value.title)&&(!clip||/^https:\/\/[^\s]+$/i.test(clip)),'Use a photo, album name, title and optional HTTPS link.',400)
    await q('INSERT INTO legacy_frames VALUES(?,?,?,?,?,?)',crypto.randomUUID(),clean(value.album,60),clean(value.title,90),clean(value.caption,500),value.src,clip).run()
-   await logAudit('album_add',clean(value.album,40)+' · '+clean(value.title,60))
+   await logAudit('album_add','Class album')
   }
   return out()
  }
@@ -599,8 +619,13 @@ export default {async fetch(req,env){
  if(op==='note'&&t){
   check((id==='batch'||student.test(id))&&isObj(value))
   const body=clean(value.body,3000)
-  if(body)await q('INSERT OR REPLACE INTO notes(author,target,body,published) VALUES(?,?,?,?)',me,id,body,value.live?1:0).run()
-  else await q('DELETE FROM notes WHERE author=? AND target=?',me,id).run()
+  const old=value.previous
+  check(old===null||isObj(old),'Reload My Desk before editing a letter.',409)
+  const changed=old===null
+   ?body&&await q("INSERT OR IGNORE INTO notes(author,target,body,published) VALUES(?,?,?,?)",me,id,body,value.live?1:0).run()
+   :body?await q("UPDATE notes SET body=?,published=? WHERE author=? AND target=? AND body=? AND published=?",body,value.live?1:0,me,id,old.body,old.published?1:0).run()
+   :await q("DELETE FROM notes WHERE author=? AND target=? AND body=? AND published=?",me,id,old.body,old.published?1:0).run()
+  check(changed?.meta.changes,'Letter changed in another tab. Copy your edits and reload before saving.',409)
  }else if(op==='profile'&&s){
   check(isObj(value),'Invalid profile.',400)
   const profile=JSON.parse((await one('SELECT profile FROM people WHERE id=?',me)).profile||'{}')
@@ -672,7 +697,7 @@ export default {async fetch(req,env){
   }
   if(op==='auditLog'){
    await initAudit()
-   return out(await all('SELECT id,at,action,detail FROM bell_audit ORDER BY id DESC LIMIT 20'))
+   return out(await all('SELECT id,at,action,detail FROM bell_audit ORDER BY id DESC LIMIT 100'))
   }
   if(op==='inbox')return out(await all('SELECT * FROM feedback ORDER BY sent DESC LIMIT 200'))
   if(op==='access'){await initLocks();return out(await all("SELECT p.id,p.expires,p.digest IS NOT NULL AS active,l.verifier IS NOT NULL AS claimed FROM people p LEFT JOIN diary_locks l ON p.id=l.id WHERE p.id<>'admin'"))}

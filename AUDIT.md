@@ -1,37 +1,25 @@
-# V8.2 audit and V8.3 changes
+# Last Bell 9 · Engineering review
 
-The audit used the supplied ZIP, synthetic accounts, a local SQLite adapter and Chromium. Production Cloudflare logs and physical phones were outside the test. No credentials or live data were changed.
+## What changed after checking 8.3
 
-## What caused the frustration
+- Private letters were included in the member response for unrelated screens. Normal navigation now requests private letters only for My Desk. Roster detail is reduced on pages that do not use profiles. Recipients still receive published personal letters, and teachers can see their own drafts.
+- A second teacher tab could overwrite a newer letter. The database now compares the version the teacher opened before it accepts a save or deletion. A conflict leaves the text in the editor for copying. The desk separates published letters from drafts and points to the next unwritten student.
+- Message fetches used to count as reading. A read acknowledgement now depends on a focused, visible conversation near the latest message, with no active search or shield. This means the message was displayed, not proof it was understood. Loading history and searching do not acknowledge it. Search returns up to 100 recent matches from the selected conversation. New replies reference the original instead of storing a copied quotation.
+- Chat voice notes now require preview and an explicit Send voice tap. Hiding the tab or covering the screen stops capture. A failed send can retry using the same request ID. Inbox lists omit message bodies. The screen cover includes open dialogs and pauses audio. It is a visual cover anyone can dismiss. Sign out on shared devices.
+- Diary scrolling now uses a date and row cursor so a new post does not shift the next page. My contributions lists the author's own entries. Report or hide can hide an entry in the current tab. A report sends the title, reference and reporter identity to the committee inbox. It does not unpublish the post. The committee can review and remove content.
+- Indexed chat and diary queries, smaller targets for new uploads, and less startup data on unrelated pages reduce unnecessary work. Existing media is retained at its original size. The screen still checks the class register and homepage about every seven seconds and a visible conversation about every four seconds.
+- Admin Overview filters the latest 100 recorded committee events. On a new audit write, the log is trimmed to the newest 500 event IDs. This is operational history, not a permanent compliance archive. New album log entries omit titles. Older records may already contain details. The request timer shows the browser's log round trip. A slow Worker request over two seconds or a server error emits a random request reference, duration and status. The new diagnostic code excludes chat text, pass values and names. Log availability depends on deployment settings.
 
-- V8.2 already saves a student's own portrait directly. The old review queue and lack of refresh on a second browser made the change look pending. V8.3 hides empty legacy queues. The open class register checks for changes every seven seconds, on return and on closing a profile. It skips background tabs and open dialogs. A missed check can take longer. New portraits, removal and nicknames were tested across browsers. Guests were denied portrait access.
-- In V8.2, opening Admin could clear member passwords and sessions if the old migration flag was missing. V8.3 removes that action. It cannot restore passwords previously erased.
-- An edited public diary entry used to keep its published state. An edit now gets a new reference and returns to review. A stale approval cannot publish the new text. The twelve-entry limit was removed and same-request diary retries are deduplicated. Tested 206 entries.
-- V8.2 kept private text drafts in persistent browser storage. New drafts are tab-scoped and cleared on sign-out or account switch. Existing drafts migrate as the corresponding editor is opened. Close or sign out on shared devices. Unopened older drafts can remain in browser storage. Save wanted drafts before clearing site data.
-- The Admin export previously included private voice drafts, unapproved classmate stories, individual nickname votes and student-only lunch choices. Those are excluded in 8.3. Export failures fetching album frames no longer silently skip network errors. The JSON still contains confidential member data, feedback and diary metadata. It excludes diary media, private letters, chats and credentials.
-- Chat refresh now reconciles removed messages among the latest 500 loaded rows. Voice and text retries reuse a delivery identifier. Voice metadata and audio commit together. Idle polls no longer write the same read position. Quoted text, screenshots and prior downloads can survive an unsend.
-- A V8.2 login counted the challenge and login against a shared 40-request budget. A class on the same Wi-Fi could hit it after around 20 successful sign-ins. V8.3 counts only login requests against a 120-request, five-minute shared ceiling and keeps per-account password pauses. This in-memory ceiling is local to a running Worker instance.
-- Bundled thumbnail files replace full images in the home strip and chapter tiles. The main campus cover is compressed. Most member pages combine startup and class data. The register groups visible portraits in sets of up to eight. Other devices check homepage revisions every seven seconds while active.
+## Verification
 
-## Local measurements
+Local Chromium sessions at 360, 768 and 1366 pixel widths used synthetic roles. Tests included profile sync, guest denial, teacher publication, screen cover, chat search, voice confirmation using simulated microphone input, diary filtering, reporting and Admin log refresh. Fifteen phone page views opened without horizontal overflow.
 
-Same 360 px Chromium harness, bundled content, one test portrait, service worker blocked. Decoded resource sizes are approximate. This is not a live latency benchmark.
+Run node tests/check.mjs from the extracted folder using Node 24 to repeat the backend checks. No production account or network connection is needed. The test uses an in-memory SQLite adapter and synthetic fixtures. It checks 53 overlapping desk requests, letter visibility for every role, conflicting saves, read acknowledgements, retries, recall, public review, backups and 206 diary entries. It does not reproduce Cloudflare routing, transaction rollback, live throughput, school Wi-Fi or hardware permissions.
 
-| Page | V8.2 API calls | V8.3 API calls | V8.2 → V8.3 KiB |
-| --- | ---: | ---: | ---: |
-| Home | 1 | 1 | 1186 → 530 |
-| My Desk | 6 | 5 | 376 → 378 |
-| Our Class | 4 | 2 | 535 → 537 |
-| Teachers | 4 | 3 | 674 → 677 |
-| Memories | 4 | 3 | 929 → 931 |
-| Conversation | 3 | 2 | 219 → 222 |
+## Remaining risks and recommendations
 
-The main measured size reduction is on Home. Inner pages mostly save network round trips. All 15 tested page views fit the 360 px viewport. Tests did not cover every button or browser.
-
-## Next priorities
-
-1. Add “Who can see this?” beside every composer and a report or hide option for members. Keep personal edits immediate, public review explicit and friend suggestions subject to the featured student's decision.
-2. Use private image storage with small responsive thumbnails and authenticated retrieval if the full class uploads media. Teacher and scene batches still carry full-size uploaded images. Large inline media, exports and slow uploads remain the main scaling risks.
-3. Make a personal activity screen combining posts, letters and unread conversations, with direct links back to edit or withdraw. Currently, separate pages can need reopening to see updates. Chat and the register poll rather than using a live push connection.
-4. Add cursor pagination for diary entries during concurrent uploads. Offset pagination may shift as new entries arrive. Make device activity timestamps more precise. Search in chat currently covers loaded history. Each student still has one editable class tribute per teacher.
-5. Test the deployed site on school Wi-Fi and mobile data with consent. Check slow uploads, browser permission prompts, old cached versions and visibility between two accounts. Keep the sliding group photos public only while permission is current. Public files in public/ stay directly accessible even if removed from a slideshow. Remove withdrawn images at the file and cache level.
+1. Keep QR cards private. A valid card is a sign-in credential until revoked or expired. The app restricts chats and letters by account. It does not provide end-to-end encryption. The database owner can access stored records.
+2. Test classroom sign-in with real devices before farewell day. The shared in-memory login throttle does not coordinate across Worker instances. Keep an alternate access plan for lost cards.
+3. The two bundled group photos remain public static files. Remove the files, references and cached copies if permissions change. Class-only portraits do not appear on the public homepage.
+4. Large galleries and exports can still be expensive. Measure actual transfer sizes before moving media into a private object store. No external storage service or paid plan was added.
+5. Old phone tabs may retain previously viewed data until refreshed. Reopen after deploying. The JSON content export is partial. Keep full database backups private and outside the repository.
