@@ -1,5 +1,52 @@
-// Only serve a static school page offline. Never cache member data or the API.
-self.addEventListener('fetch',event=>{
- if(event.request.mode!=='navigate')return
- event.respondWith(fetch(event.request).catch(()=>new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Last Bell</title><body style="background:#faf8f1;color:#183630;margin:12%;font:21px/1.6 Georgia"><small>APS LUCKNOW · X–I · 2026–27</small><h1>Second floor, last corner.</h1><p>44 students, nine teachers and one question. Sir, games le chaliye na?</p><p>You’re offline. Reconnect to open your yearbook. If you scanned a pass, scan it again once online.</p><a href="/">Try again</a>',{headers:{'Content-Type':'text/html;charset=UTF-8'}})))
-})
+const CACHE = 'last-bell-v8.1';
+const STATIC_ASSETS = [
+  '/0.woff2',
+  '/1.woff2',
+  '/2.woff2',
+  '/normal.woff2',
+  '/italic.woff2',
+  '/mark.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/manifest.webmanifest'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(STATIC_ASSETS).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) return;
+
+  if (/\.(woff2|svg|png|webp|jpg)$/i.test(url.pathname)) {
+    event.respondWith(
+      caches.match(req).then(hit => {
+        if (hit) return hit;
+        return fetch(req).then(res => {
+          if (res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
+  }
+});

@@ -2,6 +2,45 @@
 .signin section:has(#confirm){border-top:3px solid #952f29}.signin section:has(#confirm) h1{margin-block:14px}.signin section:has(#confirm) .stack{gap:20px}#gate .pill{min-height:46px}
 .sendChoice{scroll-margin-top:95px;margin:32px 0;padding:20px;background:#e9eee5;border-radius:12px}.sendChoice select{width:100%;padding:12px;color:inherit;background:#fffdf7;border:1px solid #c0cfbf;border-radius:8px}.sendChoice .row{margin:14px 0;flex-wrap:wrap}.messages #appreciate{padding-bottom:25px}
 .chatPage{max-width:800px;margin:auto}.chatTitle{margin:20px 0}.chatTitle h1{font-size:clamp(36px,4.6vw,66px);overflow-wrap:anywhere}.chatPage .search{width:100%;max-width:none}
-.threadLink{display:flex;gap:15px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}.threadLink:hover{background:#f1eddf}.threadLink .avatar{background:#d8e6dc;color:#16392f;font:23px Book;display:grid;place-content:center;width:48px;height:48px;border-radius:50%;flex:none}.threadLink small{display:block;color:#646d66}.threadLink svg{margin-left:auto;flex:none}
+.threadLink{display:flex;gap:15px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}.threadLink:hover{background:#f1eddf}.threadLink .avatar{background:#d8e6dc;color:#16392f;font:23px Book;display:grid;place-content:center;width:48px;height:48px;border-radius:50%;flex:none}.threadLink .threadMeta{min-width:0;flex:1}.threadLink .threadMeta strong{display:block}.threadLink small{display:block;color:#646d66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.threadLink svg{margin-left:auto;flex:none}
 #chatBox{display:flex;flex-direction:column;gap:12px;background:#f1ede3;overflow:auto;border-radius:14px;padding:16px;margin:16px 0;height:clamp(245px,48dvh,650px);overscroll-behavior:contain}.startChat{margin:auto;color:#536259}.chatBubble{align-self:flex-start;max-width:86%;padding:11px 16px;background:white;border-radius:17px 17px 17px 2px;box-shadow:0 2px 4px #1b32180a}.chatBubble div{white-space:pre-wrap;overflow-wrap:anywhere}.chatBubble.mine{align-self:flex-end;color:#fffdf6;background:#1d473b;border-radius:17px 17px 2px 17px}.chatBubble small{display:block;opacity:.85;font-size:12px;margin-top:6px}.chatBubble button{text-decoration:underline;margin-left:6px}#chatSend{display:flex;align-items:center;gap:10px}.chatInput{flex:1;min-width:0}.chatInput textarea{resize:vertical;width:100%;display:block;background:white;border:1px solid #c2c8bd;border-radius:12px;padding:12px}#delivery{display:block;margin-top:10px}
 @media(max-width:650px){.signin:has(#confirm)>img{height:clamp(130px,24vh,190px)}.passBar .qrButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.passBar .pill{padding:0 8px;font-size:14px}.passBar .pill svg{width:16px}.sendChoice .pill{width:100%}.chatPage{margin-top:-12px}#chatSend button{padding:0 14px}#chatSend svg{display:none}#chatBox{padding:12px}.chatBubble{max-width:92%}}
+/* Last Bell v8.1 · Privacy Shield, Messaging, Devices, Skeletons & Mobile Dock */
+.privacyBtn{width:40px;height:40px;color:#17342f;border-color:#c6ccc2;background:#f7f5ed}
+.privacyBtn[aria-pressed=true]{background:#892e2b;color:#fff;border-color:#892e2b}
+.privacyBlur .privateArea{filter:blur(10px);user-select:none;transition:filter .2s ease}
+.privacyBlur .privateArea:hover{filter:blur(4px)}
+.privacySummary{margin-top:16px;background:#f4f7f2;border-color:#cfd9cc}
+.privacySummary h3{font-size:24px;margin:0 0 10px}
+.privacySummary ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px;color:#2c423b}
+.privacySummary code{background:#e3ebe0;padding:1px 6px;border-radius:5px;font-size:12px}
+.loadingShell{display:grid;place-items:center;min-height:48vh;color:#55635d;font:500 18px/1.4 Book,Georgia,serif;letter-spacing:.02em}
+.unreadBadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#892e2b;color:#fffdf6;font:700 12px/1 DM,sans-serif;vertical-align:middle}
+.chatSearch{padding:6px 10px;border:1px solid #c2c8bd;border-radius:8px;background:#fffdf7;font-size:14px;width:160px;max-width:44vw}
+.replyBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:8px;border-left:3px solid #1d473b;background:#eae6d8;border-radius:8px;font-size:13px;color:#1b3830}
+.replyQuote{margin:0 0 6px;padding:5px 9px;border-left:3px solid #892e2b;background:rgba(0,0,0,.06);border-radius:6px;font-size:12px;opacity:.92}
+.chatBubble.mine .replyQuote{border-left-color:#d8e6dc;background:rgba(255,255,255,.12)}
+.ticks{font-weight:700;letter-spacing:-1px;margin-left:4px;opacity:.75}
+.ticks.read{color:#a8f0c6;opacity:1}
+.failedBubble{background:#892e2b!important;opacity:.92}
+.deviceRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.deviceRow small{display:block;color:#5d6862;font-size:12px;margin-top:2px}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;background:#d8e6dc;color:#16392f;font-size:11px;font-weight:600;margin-left:6px;vertical-align:middle}
+.photoFallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;width:100%;padding:12px;text-align:center}
+.photoFallback .retryPhotoBtn{font-size:13px;color:#892e2b}
+.diaryPager{display:flex;flex-direction:column;align-items:center;gap:10px;margin:20px 0}
+.auditList{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+.auditList li{padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.auditList small{margin-left:auto;color:#5d6862;font-size:12px}
+.skeletonLine{height:16px;border-radius:8px;margin:10px 0;background:linear-gradient(90deg,#e9e5d8 25%,#f5f2e8 50%,#e9e5d8 75%);background-size:200% 100%;animation:lbShimmer 1.3s infinite}
+@keyframes lbShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.mobileDock{display:none}
+@media(max-width:760px){
+ .mobileDock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:#faf8f1;border-top:1px solid #d9d4c6;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(22,58,54,.08)}
+ .mobileDock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:11px;color:#4f5d56;text-decoration:none;border-radius:8px}
+ .mobileDock a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+ .mobileDock a.active{color:#163a36;font-weight:700;background:#ece8da}
+ footer{padding-bottom:84px!important}
+}
+@media print{.mobileDock{display:none!important}}
+@media(max-width:410px){.privacyBtn{width:36px;height:36px}}

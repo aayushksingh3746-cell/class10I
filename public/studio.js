@@ -18,15 +18,19 @@ async function studio(initial){
  if(tab==='review')return moderation(tools)
  if(tab==='export')return backup(tools)
  if(tab==='overview'){
-  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div>'
-  tools.insertAdjacentHTML('beforeend','<div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div>')
+  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected · V8.1')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div><div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div><div class="card" id="auditCard"><h3>Recent committee activity</h3><p class="skeletonLine"></p></div>'
   if(book.resetAt)tools.insertAdjacentHTML('afterbegin','<p id="resetDone" class="statusLine">Member passwords reset once · '+new Date(book.resetAt*1000).toLocaleDateString('en-IN')+' · Existing active cards work. New passwords chosen after the reset are kept.</p>')
+  api('auditLog').then(rows=>{
+   const card=$('#auditCard')
+   if(!card)return
+   card.innerHTML='<h3>Recent committee activity</h3>'+(rows.length?'<ul class="auditList">'+rows.map(r=>'<li><b>'+esc(r.action.replace(/_/g,' '))+'</b>'+(r.detail?' · '+esc(r.detail):'')+' <small>'+esc(new Date(r.at*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</small></li>').join('')+'</ul>':'<p class="muted">No committee actions logged yet.</p>')
+  }).catch(()=>{})
  }else if(tab==='inbox'){
   const rows=await api('inbox')
   tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p></article>').join('')||'No messages yet.'
  }else if(tab==='passes')await passes(tools)
  else{
-  const sets={home:['Campus','Everyone in frame','The other side'],faculty:teachers.map(t=>t.name),album:scenes.map(a=>a[0])}
+  const sets={faculty:teachers.map(t=>t.name),album:scenes.map(a=>a[0])}
   let seq=0,selected=0
   const dirty=()=>!!tools.querySelector('[data-unsaved]')
   const beforeLeave=e=>{if(tools.isConnected&&dirty()){e.preventDefault();e.returnValue=''}}
@@ -40,38 +44,32 @@ async function studio(initial){
   const allow=()=>!dirty()||confirm('Leave without saving these changes?')
   $('#manage').onchange=e=>{if(!allow()){e.target.value=tab;return}window.removeEventListener('beforeunload',beforeLeave);location.assign(go(jump(e.target.value)))}
   if(demo)root.onclick=e=>{if(e.target.closest('a')&&!allow())e.preventDefault()}
-  
-  tools.innerHTML=(tab==='links'?'':'<label>Choose a '+({home:'cover slide',faculty:'teacher',album:'gallery slot'})[tab]+'<select id="which">'+sets[tab].map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(s)+'</option>').join('')+'</select></label>')+'<div class="stack" id="fields"></div>'
+
+  tools.innerHTML=(tab==='links'?'':'<label>Choose a '+({faculty:'teacher',album:'gallery slot'})[tab]+'<select id="which">'+sets[tab].map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(s)+'</option>').join('')+'</select></label>')+'<div class="stack" id="fields"></div>'
   async function show(i,keep=false){
    selected=i
    const n=++seq
-   const slot=({home:10,faculty:21,album:30})[tab]+i
+   const ti=tab==='faculty'?teacherSlotIndex(teachers[i]):i
+   const slot=tab==='faculty'?21+ti:tab==='album'?30+i:0
    const area=$('#fields'),forms=keep?$('#forms'):null
    if(!keep)area.innerHTML='Loading…'
-   const img=slot?await api('image',{slot}):null
+   const img=slot?await cachedImage(slot):null
    if(seq!==n||!area.isConnected)return
-   const fallback=tab==='home'&&i===0?'0.jpg':''
-   area.innerHTML=(slot?'<article class="card stack"><h3>'+esc(sets[tab][i])+'</h3><img id="shot" alt="Selected photo" '+(img.src||fallback?'src="'+esc(img.src||fallback)+'"':'hidden')+'><label>Choose a photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>'+(tab==='home'?'<label class="row"><input type="checkbox" id="pub" '+(img.access==='public'?'checked':'')+'>Visible to everyone on the homepage</label><small>When off, the uploaded photo is only visible after sign-in. Restoring the default makes the original public again.</small>':'<small>Visible to signed-in members only.</small>')+'<label class="row"><input type="checkbox" id="consent">I have permission to share this photo</label><div class="row">'+action('upload','Save photo')+(img.src&&!img.original?action('restore','Restore default','link'):'')+'</div></article>':'')+'<div class="stack" id="forms"></div>'
+   area.innerHTML=(slot?'<article class="card stack"><h3>'+esc(sets[tab][i])+'</h3><img id="shot" alt="Selected photo" '+(img.src?'src="'+esc(img.src)+'"':'hidden')+'><label>Choose a photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label><small>Visible to signed-in members only. EXIF metadata is stripped automatically.</small><label class="row"><input type="checkbox" id="consent">I have permission to share this photo</label><div class="row">'+action('upload','Save photo')+(img.src&&!img.original?action('restore','Restore default','link'):'')+'</div></article>':'')+'<div class="stack" id="forms"></div>'
    if(slot){
     const article=area.querySelector('article')
-    let src=img.src==='0.jpg'?'':img.src||''
+    let src=img.src||''
     let revision=0
     article.insertAdjacentHTML('beforeend','<small class="saveState" role="status"></small>')
-    if($('#pub'))$('#pub').onchange=()=>{$('#consent').checked=false;mark(article,true)}
-    $('#file').addEventListener('change',()=>{mark(article,true);$('#consent').checked=false;if($('#pub'))$('#pub').checked=false})
     $('#file').onchange=async e=>{
+     mark(article,true);$('#consent').checked=false
      const f=e.target.files[0],b=$('#upload'),shot=$('#shot')
      if(!f)return
-     const stamp=++revision;b.disabled=true;src='';let result=''
+     const stamp=++revision;b.disabled=true;src=''
      try{
-      const image=await createImageBitmap(f),c=document.createElement('canvas')
-      for(const size of [1800,1350,1000,700]){
-       const scale=Math.min(1,size/Math.max(image.width,image.height))
-       c.width=image.width*scale;c.height=image.height*scale;c.getContext('2d').drawImage(image,0,0,c.width,c.height)
-       result=c.toDataURL('image/jpeg',.83);if(result.length<440000)break
-      }
+      const result=await jpeg(f,1800)
       if(stamp!==revision)return
-      src=result;if(src.length>=440000)throw Error()
+      src=result
       shot.src=src;shot.hidden=false
      }catch{if(stamp!==revision)return;src='';notify('Please choose a smaller JPEG or PNG.')}finally{if(stamp===revision)b.disabled=false}
     }
@@ -80,39 +78,35 @@ async function studio(initial){
      const select=$('#which');select.disabled=true
      const elements=Array.from(article.querySelectorAll('input,button'))
      elements.forEach(e=>e.disabled=true)
-     try{await api('photo',{slot,value});notify('Photo updated');if(area.isConnected&&seq===n)await show(i,true)}finally{select.disabled=false;elements.forEach(e=>e.disabled=false)}
+     try{await api('photo',{slot,value});clearImageCache('slot:'+slot);notify('Photo updated');if(area.isConnected&&seq===n)await show(i,true)}finally{select.disabled=false;elements.forEach(e=>e.disabled=false)}
     }
-    $('#upload').onclick=()=>src&&$('#consent').checked?save({src,public:!!$('#pub')?.checked,caption:sets[tab][i]}):notify('Select a photo and confirm permission.')
+    $('#upload').onclick=()=>src&&$('#consent').checked?save({src,caption:sets[tab][i]}):notify('Select a photo and confirm permission.')
     if($('#restore'))$('#restore').onclick=()=>{if(confirm('Remove this upload?'))save(null)}
    }
    if(forms){
     $('#forms').replaceWith(forms)
-    if(tab==='home')$('#shot').onload=$('#form2').oninput
-    if(tab==='home')$('#form2').oninput()
     return
    }
-   function editor(slot,label,fields){
-    const source=slot===1?book.links:slot===2?cover:copy
-    $('#forms').insertAdjacentHTML('beforeend','<form class="form card" id="form'+slot+'"><h3>'+label+'</h3>'+fields.map(([k,l,v='',type='text',max=500])=>field(k,l,source[k]||v,type,max)).join('')+submit('Save changes')+'</form>')
-    const editorNode=$('#form'+slot)
+   function editor(slotNum,label,fields){
+    const source=slotNum===1?book.links:slotNum===2?cover:copy
+    $('#forms').insertAdjacentHTML('beforeend','<form class="form card" id="form'+slotNum+'"><h3>'+label+'</h3>'+fields.map(([k,l,v='',type='text',max=500])=>field(k,l,source[k]||v,type,max)).join('')+submit('Save changes')+'</form>')
+    const editorNode=$('#form'+slotNum)
     editorNode.insertAdjacentHTML('beforeend','<small class="saveState" role="status"></small>')
     editorNode.addEventListener('input',()=>mark(editorNode,true))
-    form('#form'+slot,async value=>{
-     await api('edit',{slot,value});Object.assign(source,value)
+    form('#form'+slotNum,async value=>{
+     await api('edit',{slot:slotNum,value});Object.assign(source,value)
      mark(editorNode,JSON.stringify(value)!==JSON.stringify(Object.fromEntries(new FormData(editorNode))))
      notify('Saved. Open the page to see changes.')
     })
    }
-   if(tab==='home'){
-    editor(2,'Public homepage',[['title','Class title','Class 10 I','text',20],['tag','Batch label','Batch of 2026–27','text',48],['intro','School line','Army Public School, L.B.S. Marg, Lucknow','area',150]])
-    liveCover();editor(3,'Members only',[['notice','Class announcement','','area']])
-   }
    if(tab==='faculty'){
-    editor(3,'Report card · '+esc(teachers[i].name),[...reportFields(i),['quote'+i,'Catchphrase',lessons[i][1],'area'],['memory'+i,'Our memory',lessons[i][2],'area']])
+    editor(3,'Report card · '+esc(teachers[i].name),[...reportFields(ti),['quote'+ti,'Catchphrase',lessons[ti][1],'area'],['memory'+ti,'Our memory',lessons[ti][2],'area']])
     const f=$('#form3')
     f.insertAdjacentHTML('beforeend','<details open><summary>Report preview</summary><div id="paper"></div></details>')
-    f.oninput=()=>$('#paper').innerHTML=report(i,teachers[i],Object.fromEntries(new FormData(f)))
-    f.oninput()
+    let pTimer
+    const drawPaper=()=>$('#paper').innerHTML=report(ti,teachers[i],Object.fromEntries(new FormData(f)))
+    f.oninput=()=>{clearTimeout(pTimer);pTimer=setTimeout(drawPaper,80)}
+    drawPaper()
     $('.studio section .bar a').href=go('teachers?teacher='+i)
    }
    if(tab==='album')$('.studio section .bar a').href=go('memories?scene='+i)
@@ -125,9 +119,9 @@ async function studio(initial){
    history.replaceState(null,'',go(jump(tab)+'&item='+i))
    show(i)
   }
-  const initial=Math.min((sets[tab]?.length||1)-1,Math.max(0,parseInt(params.get('item')||params.get('teacher'))||0))
-  if($('#which'))$('#which').value=initial
-  await show(initial)
+  const initialIdx=Math.min((sets[tab]?.length||1)-1,Math.max(0,parseInt(params.get('item')||params.get('teacher'))||0))
+  if($('#which'))$('#which').value=initialIdx
+  await show(initialIdx)
  }
 }
 async function passes(el){
@@ -138,7 +132,7 @@ async function passes(el){
  filter('#find',q=>{
   $('#people').innerHTML=book.members.filter(p=>matches(p,q)).map(p=>{
    const a=data.find(a=>a.id===p.id)
-   return '<button class="bar jump" style="width:100%;text-align:left" data-key="'+p.id+'"><div><b>'+esc(p.name)+'</b><small>'+p.id+' · '+(a?.active&&a.expires>Date.now()/1000?a.claimed?'Personal password':'Starter password':'Inactive')+'</small></div>'+icon('qr')+'</button>'
+   return '<button type="button" class="bar jump" style="width:100%;text-align:left" data-key="'+p.id+'"><div><b>'+esc(p.name)+'</b><small>'+p.id+' · '+(a?.active&&a.expires>Date.now()/1000?a.claimed?'Personal password':'Starter password':'Inactive')+'</small></div>'+icon('qr')+'</button>'
   }).join('')||'No matches.'
   all('[data-key]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.key,a=data.find(x=>x.id===id)

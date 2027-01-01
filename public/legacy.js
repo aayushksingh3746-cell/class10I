@@ -1,6 +1,6 @@
 const isStudent=()=>user?.id.startsWith('stu_')
-let cleanup=[]
-function stopLegacy(){portraitIndex=null;for(const fn of cleanup)fn();cleanup=[];if(demo)$('audio').pause()}
+let cleanup=[],portraitIndex,portraitWatcher
+function stopLegacy(){portraitIndex=null;portraitWatcher?.disconnect();portraitWatcher=null;for(const fn of cleanup)fn();cleanup=[];if(demo)$('audio').pause()}
 const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 function chapterLinks(){
  return '<div class="chapters">'+[['quiz','01','Class exercises'],['memories','02','Class memories'],['farewell','03','The final bell']].map(([r,n,t])=>link(r,'<small>'+n+'</small>'+t+icon('up'),route===r?'chosen':'')).join('')+'</div>'
@@ -40,22 +40,24 @@ const subjectPaths=[
  'M8 13L25 8L41 14L40 35L24 42L8 33Z M8 13L40 35 M41 14L8 33 M25 8L24 42 M20 25a5 5 0 1 0 10 0a5 5 0 1 0-10 0',
  'M6 19H17L39 8V38L17 28H6Z M17 19V28L21 42H13L10 28 M44 17L49 13 M44 23H49 M44 29L49 33'
 ]
-function subjectIcon(i){return '<svg class="subjectArt" viewBox="0 0 52 52" aria-hidden="true"><path d="'+subjectPaths[i]+'"/></svg>'}
-let portraitIndex
+function subjectIcon(i){return '<svg class="subjectArt" viewBox="0 0 52 52" aria-hidden="true"><path d="'+(subjectPaths[i]||subjectPaths[0])+'"/></svg>'}
 async function showPortraits(){
- const list=$('#list');const ids=await(portraitIndex??=api('directory'))
+ portraitWatcher?.disconnect()
+ portraitWatcher=null
+ const list=$('#list')
+ const ids=await(portraitIndex??=api('directory').catch(()=>[]))
  if(!list?.isConnected)return
  const watcher=new IntersectionObserver(entries=>entries.forEach(async entry=>{
   if(!entry.isIntersecting)return
   const b=entry.target;watcher.unobserve(b)
-  const r=await api('image',{slot:100+Number(b.dataset.person.slice(4))})
-  if(r.src&&b.isConnected)b.querySelector('.avatar').outerHTML='<img class="avatar" alt="" src="'+esc(r.src)+'">'
+  const r=await cachedImage(100+Number(b.dataset.person.slice(4))).catch(()=>({}))
+  if(r.src&&b.isConnected){const av=b.querySelector('.avatar');if(av)av.outerHTML='<img class="avatar" alt="" src="'+esc(r.src)+'">'}
  }))
+ portraitWatcher=watcher
  for(const b of all('[data-person]'))if(ids.includes(100+Number(b.dataset.person.slice(4))))watcher.observe(b)
- cleanup.push(()=>watcher.disconnect())
 }
 async function messages(id,target){
- const list=(await api('messages')).filter(m=>m.dest===id)
+ const list=(await api('messages',{id})).filter(m=>m.dest===id)
  if(!target.isConnected)return
  const staff=id.startsWith('t_'),myPost=list.find(m=>m.owner===user.id)
  target.innerHTML='<section class="messages"><h2>'+(staff?'From your students':'From the benches')+'</h2><div class="stack">'+list.map(m=>'<article class="post"><p class="pen">'+esc(m.body)+'</p><b>'+esc(nameOf(m.owner))+'</b>'+(m.live?'':' · Pending')+'<div class="row">'+(!m.live&&(admin()||user.id===id)?action('yes'+m.ref,'Publish','link'):'')+(admin()||user.id===id||m.owner===user.id?action('del'+m.ref,'Remove','link'):'')+'</div></article>').join('')+'</div>'+(isStudent()&&user.id!==id?'<form class="form" id="appreciate">'+field('body',staff?'Class thank-you':'Leave a message',myPost?.body||'','area',350)+'<small>Your name and note appear immediately for the class and in the teacher’s memory book. Sending again edits your earlier note.</small>'+submit(myPost?'Update thank-you':'Post thank-you')+'</form>':'')+'</section>'
@@ -74,7 +76,7 @@ const exercises=[
  ['Which matrix records true positives and true negatives?',['Confusion Matrix','Attendance register','Bag of Words'],'Abhishek Sir would want us to get this one right.',0],
  ['Complete the line. “Tum sab mere…”',['Pending notebooks','Bacche ho','Board results'],'Shonali Ma’am, this was our favourite answer.',1]]
 function quiz(){
- shell('<div class="sheet exam">'+tag('Class 10 I · Supplementary reader')+'<h1>Exercise 10.<em>I</em></h1><p>Attempt all questions. Discussion with the last bench is encouraged.</p><div id="score"></div>'+exercises.map(([q,options],i)=>'<fieldset><legend><b>'+(i+1)+'.</b> '+esc(q)+'</legend>'+options.map((a,j)=>'<button data-q="'+i+'" data-a="'+j+'">'+String.fromCharCode(65+j)+'. &nbsp;'+esc(a)+'</button>').join('')+'<p class="explain" aria-live="polite"></p></fieldset>').join('')+'<details><summary>Answer key</summary>'+exercises.map((a,i)=>'<p>'+(i+1)+'. '+String.fromCharCode(65+a[3])+' · '+esc(a[2])+'</p>').join('')+'</details><br>'+action('again','Try again')+'</div>'+chapterLinks())
+ shell('<div class="sheet exam">'+tag('Class 10 I · Supplementary reader')+'<h1>Exercise 10.<em>I</em></h1><p>Attempt all questions. Discussion with the last bench is encouraged.</p><div id="score"></div>'+exercises.map(([q,options],i)=>'<fieldset><legend><b>'+(i+1)+'.</b> '+esc(q)+'</legend>'+options.map((a,j)=>'<button type="button" data-q="'+i+'" data-a="'+j+'">'+String.fromCharCode(65+j)+'. &nbsp;'+esc(a)+'</button>').join('')+'<p class="explain" aria-live="polite"></p></fieldset>').join('')+'<details><summary>Answer key</summary>'+exercises.map((a,i)=>'<p>'+(i+1)+'. '+String.fromCharCode(65+a[3])+' · '+esc(a[2])+'</p>').join('')+'</details><br>'+action('again','Try again')+'</div>'+chapterLinks())
  let count=0,score=0
  all('[data-q]').forEach(b=>b.onclick=()=>{
   const item=exercises[+b.dataset.q],correct=+b.dataset.a===item[3]

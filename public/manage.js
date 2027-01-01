@@ -13,29 +13,16 @@ async function jpeg(file,max=1440){
   throw Error('Try a smaller image.')
  }finally{img.close()}
 }
-function liveCover(){
- const f=$('#form2')
- f.insertAdjacentHTML('afterbegin','<div class="tinyCover"><img alt=""><div><small></small><h2></h2><p></p></div></div>')
- const el=f.querySelector('.tinyCover')
- function refresh(){
-  const v=Object.fromEntries(new FormData(f))
-  el.querySelector('h2').textContent=v.title+' Yearbook'
-  el.querySelector('small').textContent=v.tag
-  el.querySelector('p').textContent=v.intro
-  el.querySelector('img').src=$('#shot').src
- }
- f.oninput=refresh;$('#shot').onload=refresh;refresh()
-}
 const consent='<label class="row"><input type="checkbox" required>Permission confirmed for sharing with the batch</label>'
 const uploadField='<input type="file" name="file" accept="image/png,image/jpeg,image/webp" required>'
 async function studentPhotos(el){
  el.innerHTML='<label>Choose student<select id="pickStudent">'+students.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+p.id+'</option>').join('')+'</select></label><div id="selectedPhoto"></div>'
  const select=$('#pickStudent')
  async function show(){
-  const id=select.value,photo=await api('image',{slot:100+Number(id.slice(4))})
+  const id=select.value,slot=100+Number(id.slice(4)),photo=await cachedImage(slot)
   if(id!==select.value||!select.isConnected)return
   $('#selectedPhoto').innerHTML='<form class="card form" id="pic"><h3>'+esc(nameOf(id))+'</h3>'+(photo.src?'<img alt="Portrait" src="'+esc(photo.src)+'">'+action('drop','Remove portrait','link'):'')+uploadField+consent+submit('Save portrait')+'</form>'
-  async function save(value){await api('portrait',{id,slot:1,value});notify('Updated '+nameOf(id));await show()}
+  async function save(value){await api('portrait',{id,slot:1,value});clearImageCache('slot:'+slot);notify('Updated '+nameOf(id));await show()}
   form('#pic',async d=>save(await jpeg(d.file,900)))
   if($('#drop'))$('#drop').onclick=()=>{if(confirm('Remove the portrait for '+nameOf(id)+'?'))save(null)}
  }
@@ -45,25 +32,28 @@ async function albumEditor(el){
  const rows=await api('albums')
  el.innerHTML='<form id="createFrame" class="form card"><h3>Add to an album</h3><label>Choose or name an album<input list="names" name="album" required maxlength="60"></label><datalist id="names">'+Array.from(new Set(rows.map(a=>a.album))).map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist>'+field('title','Photo title','','text',90)+field('caption','Caption','','area')+uploadField+consent+submit('Publish photo')+'</form><div class="card">'+(rows.map(r=>'<div class="bar jump"><div><b>'+esc(r.album)+'</b>'+esc(r.title)+'</div>'+action('remove'+r.ref,'Remove','link')+'</div>').join('')||'Published albums will appear on Memories.')+'</div>'
  form('#createFrame',async d=>{if(!d.title.trim()||!d.album.trim())return notify('Enter an album and title');await api('addFrame',{value:{title:d.title,caption:d.caption,album:d.album,src:await jpeg(d.file)}});await albumEditor(el);notify('Published to Memories')})
- rows.forEach(r=>document.getElementById('remove'+r.ref).onclick=async()=>{if(confirm('Remove this photo?')){await api('deleteFrame',{id:r.ref});await albumEditor(el)}})
+ rows.forEach(r=>document.getElementById('remove'+r.ref).onclick=async()=>{if(confirm('Remove this photo?')){await api('deleteFrame',{id:r.ref});clearImageCache('frame:'+r.ref);await albumEditor(el)}})
 }
 async function albumView(el){
  const rows=await api('albums')
  if(!rows.length||!el.isConnected)return
- const names=Array.from(new Set(rows.map(r=>r.album)))
+ const names=Array.from(new Set(rows.map(a=>a.album)))
  el.innerHTML='<div class="bar"><h2>Class albums</h2><select class="search" aria-label="Album">'+names.map(a=>'<option>'+esc(a)+'</option>').join('')+'</select></div><div class="gallery grid"></div>'
  const pick=el.querySelector('select')
+ let obs=null
+ cleanup.push(()=>obs?.disconnect())
  function render(){
+  obs?.disconnect()
   const chosen=rows.filter(r=>r.album===pick.value)
-  el.querySelector('.gallery').innerHTML=chosen.map(r=>'<button><img alt="" loading="lazy"><b>'+esc(r.title)+'</b><br>'+esc(r.caption)+'</button>').join('')
-  const obs=new IntersectionObserver(events=>events.forEach(async e=>{
+  el.querySelector('.gallery').innerHTML=chosen.map(r=>'<button type="button"><img alt="" loading="lazy"><b>'+esc(r.title)+'</b><br>'+esc(r.caption)+'</button>').join('')
+  obs=new IntersectionObserver(events=>events.forEach(async e=>{
    const b=e.target;if(!e.isIntersecting)return;obs.unobserve(b)
-   const r=chosen[+b.dataset.index],pic=await api('frame',{id:r.ref})
+   const r=chosen[+b.dataset.index],pic=await cachedFrame(r.ref).catch(()=>({}))
+   if(!pic.src||!b.isConnected)return
    b.querySelector('img').src=pic.src
    b.onclick=()=>popup('<img alt="" src="'+esc(pic.src)+'"><p>'+esc(r.caption||r.title)+'</p>',true)
   }))
-  el.querySelectorAll('button').forEach((b,i)=>{b.dataset.index=i;obs.observe(b)})
-  cleanup.push(()=>obs.disconnect())
+  el.querySelectorAll('.gallery button').forEach((b,i)=>{b.dataset.index=i;obs.observe(b)})
  }
  pick.onchange=render;render()
 }
@@ -76,15 +66,31 @@ async function moderation(el){
  }
 }
 function backup(el){
- el.innerHTML='<article class="card"><h3>Yearbook export</h3><p>Download profiles, published class letters, teacher reports, links, photos, albums and approved tributes in JSON. Keep this file private. Credentials and private letters are excluded.</p>'+action('exportFile','Download content')+'</article><article class="card"><h3>Full database backup</h3><p>Only the Cloudflare owner should run this on a trusted computer with Wrangler signed in. Save outside the Git repository. The SQL file contains private notes and account data.</p><code>npx wrangler d1 export class10i-db --remote --output=../class10i-backup.sql</code></article>'
+ el.innerHTML='<article class="card"><h3>1. Complete yearbook backup (JSON)</h3><p>Downloads profiles, signatures, batch letters, config, photos, albums, tributes, <b>school diary entries</b>, <b>student voices</b>, <b>class stories &amp; nickname votes</b>, <b>lunch break picks</b>, feedback and committee audit log. Password hashes, sessions, private teacher letters and private 1-to-1 chats are excluded for privacy.</p>'+action('fullBackupBtn','Download complete backup')+'</article><article class="card"><h3>2. Light yearbook export (JSON)</h3><p>Downloads only profiles, published batch letters, config, albums and approved tributes.</p>'+action('exportFile','Download light export','pill plain')+'</article><article class="card"><h3>3. Raw Cloudflare D1 SQL backup</h3><p>Only the Cloudflare owner should run this on a trusted computer with Wrangler signed in. Save outside the Git repository. The SQL file contains every table including private letters, private chats, and account records.</p><code>npx wrangler d1 export class10i-db --remote --output=../class10i-backup.sql</code></article>'
+ async function collectFrames(){
+  const frames=await api('albums')
+  for(let i=0;i<frames.length;i+=5){
+   const chunk=frames.slice(i,i+5)
+   await Promise.all(chunk.map(async f=>Object.assign(f,await cachedFrame(f.ref).catch(()=>({})))))
+  }
+  return frames
+ }
+ $('#fullBackupBtn').onclick=async e=>{
+  const b=e.target;b.disabled=true;b.textContent='Building complete backup…'
+  try{
+   const [full,frames]=await Promise.all([api('fullBackup'),collectFrames()])
+   full.frames=frames
+   download(new Blob([JSON.stringify(full)],{type:'application/json'}),'Class-10-I-complete-backup.json')
+   notify('Complete backup downloaded')
+  }finally{b.disabled=false;b.textContent='Download complete backup'}
+ }
  $('#exportFile').onclick=async e=>{
   const b=e.target;b.disabled=true;b.textContent='Collecting photos…'
   try{
-   const frames=await api('albums')
-   for(const f of frames)Object.assign(f,await api('frame',{id:f.ref}))
-   const content={saved:new Date().toISOString(),members:book.members,letters:book.notes.filter(n=>n.published&&n.target==='batch'),config:await api('export'),frames,tributes:(await api('messages')).filter(x=>x.live)}
+   const [frames,config,allMsgs]=await Promise.all([collectFrames(),api('export'),api('messages')])
+   const content={saved:new Date().toISOString(),members:book.members,letters:book.notes.filter(n=>n.published&&n.target==='batch'),config,frames,tributes:allMsgs.filter(x=>x.live)}
    download(new Blob([JSON.stringify(content)],{type:'application/json'}),'Class-10-I-private.json')
-  }finally{b.disabled=false;b.textContent='Download content'}
+  }finally{b.disabled=false;b.textContent='Download light export'}
  }
 }
 async function passInfo(id,claimed){
@@ -149,9 +155,11 @@ async function saveReport(i,p,photo){
  write(p.name,102,365,'62px Book',ink,735)
  write(lessons[i][0],106,427,'30px DM',red,720)
  if(photo){
-  const img=new Image();img.src=photo;await img.decode()
-  const scale=Math.min(228/img.width,260/img.height)
-  g.drawImage(img,970-img.width*scale/2,334-img.height*scale/2,img.width*scale,img.height*scale)
+  try{
+   const img=new Image();img.src=photo;await img.decode()
+   const scale=Math.min(228/img.width,260/img.height)
+   g.drawImage(img,970-img.width*scale/2,334-img.height*scale/2,img.width*scale,img.height*scale)
+  }catch{}
  }
  g.fillStyle=ink;g.fillRect(100,500,1040,67)
  write('WHAT WE NOTICED',126,544,'22px DM','white');write('GRADE',950,544,'22px DM','white')

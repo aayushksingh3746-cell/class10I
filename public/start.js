@@ -81,8 +81,8 @@ async function voiceEditor(){
   }
  }
  try{await loadEditor()}catch(e){
-  host.innerHTML='<summary>Voices of 10 I</summary>'+action('retryThought','Try loading again','link')
-  host.querySelector('#retryThought').onclick=loadEditor
+  host.innerHTML='<summary>Voices of 10 I</summary><p>Could not load your thought.</p>'+action('retryThought','Try loading again','link')
+  host.querySelector('#retryThought').onclick=()=>loadEditor().catch(fail)
   throw e
  }
  if(host.open)host.scrollIntoView({block:'start'})
@@ -112,9 +112,18 @@ async function readVoices(){
    await document.fonts.ready
    const c=document.createElement('canvas'),g=c.getContext('2d'),lines=[]
    c.width=1080;g.font='48px Book'
-   let line=''
-   for(const ch of v.body){if(ch==='\n'||g.measureText(line+ch).width>910){lines.push(line);line=''}if(ch!=='\n')line+=ch}
-   lines.push(line);c.height=380+lines.length*60
+   for(const para of v.body.split('\n')){
+    let line=''
+    for(const word of para.split(' ')){
+     const test=line?line+' '+word:word
+     if(g.measureText(test).width<=910){line=test;continue}
+     if(line){lines.push(line);line=''}
+     if(g.measureText(word).width<=910){line=word;continue}
+     for(const ch of word){if(g.measureText(line+ch).width>910){lines.push(line);line=''}line+=ch}
+    }
+    lines.push(line)
+   }
+   c.height=380+lines.length*60
    g.fillStyle='#faf8f1';g.fillRect(0,0,c.width,c.height);g.fillStyle='#882622';g.font='26px DM';g.fillText('VOICES OF 10 I    /    APS LUCKNOW    /    2026–27',80,94);g.fillStyle='#17342f';g.font='48px Book';lines.forEach((l,k)=>g.fillText(l,80,210+60*k));g.font='32px DM';g.fillText('— '+v.byline,80,c.height-88)
    const a=document.createElement('a');a.download='Voices-of-10-I.png';a.href=c.toDataURL();a.click()
   }
@@ -122,50 +131,108 @@ async function readVoices(){
  show(i)
  $('#archive').innerHTML='<h2>All thoughts</h2><input type="search" placeholder="Search by credit or words" aria-label="Find a thought"><div></div>'
  const search=$('#archive input')
- search.oninput=()=>{
-  $('#archive div').innerHTML=rows.map((v,k)=>(v.byline+' '+v.body).toLowerCase().includes(search.value.toLowerCase())?'<button class="bar" data-index="'+k+'"><span>'+esc(v.body.slice(0,80))+'</span><b>'+esc(v.byline)+'</b></button>':'').join('')||'No matching thoughts.'
+ let st
+ const renderArchive=()=>{
+  const q=search.value.toLowerCase()
+  $('#archive div').innerHTML=rows.map((v,k)=>(v.byline+' '+v.body).toLowerCase().includes(q)?'<button type="button" class="bar" data-index="'+k+'"><span>'+esc(v.body.slice(0,80))+'</span><b>'+esc(v.byline)+'</b></button>':'').join('')||'No matching thoughts.'
   all('[data-index]').forEach(b=>b.onclick=()=>{show(+b.dataset.index);$('#voicePage').scrollIntoView()})
  }
- search.oninput()
+ search.oninput=()=>{clearTimeout(st);st=setTimeout(renderArchive,120)}
+ renderArchive()
 }
 async function diary(tools){
- const rows=await api('diary')
+ const PAGE=20
+ const page1=await api('diary',{value:{paged:true,limit:PAGE,offset:0}})
+ const allRows=Array.isArray(page1)?page1:(page1.items||[])
+ let hasMore=Array.isArray(page1)?false:!!page1.hasMore
+ let nextOffset=Array.isArray(page1)?allRows.length:(page1.nextOffset||allRows.length)
+ let totalCount=Array.isArray(page1)?allRows.length:(page1.total||allRows.length)
  if(!tools)shell('<div class="voices">'+tag('Army Public School · L.B.S. Marg, Lucknow')+'<h1>School <i>diary</i></h1><p>Second floor. Turn at the stairs. Keep walking till you hear someone asking for games.</p><div id="journal"></div><section class="lexicon"><h2>The 10 I dictionary</h2>'+[['Agli baar','A unit of time used by Himanshu Sir. Somewhere between the next period and the next academic year.'],['Daal chawal','The meal Ritesh Sir suspects comes immediately before an unplanned study break.'],['Mind map','The destination of every decent SST chapter. Paani ki bottle neeche, please.'],['PYQ','A message from Naveen Sir that usually arrives with more messages from Naveen Sir.']].map(([w,d])=>'<div><h3>'+w+'</h3><p>'+d+'</p></div>').join('')+'</section></div>')
  const el=tools||$('#journal')
- const items=rows.filter(r=>tools||r.live||r.mine)
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
- const composer='<details class="card" id="newMemory"><summary>Share a story, photo or voice note</summary><form class="form socialComposer" id="entryForm"><label>Your memory<textarea rows="3" maxlength="900" name="body" placeholder="Bhai, yaad hai…"></textarea></label><div class="socialActions"><label class="attachLabel"><span>＋ Photo or audio</span><input type="file" name="clip" accept="image/jpeg,image/png,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.m4a"></label><div id="recording"></div></div><div id="attachmentPreview" hidden></div><small id="clipHint">One photo or audio clip per memory. Audio up to 300 KB.</small><div class="socialPair"><label>Memory date<input type="date" required name="day" value="'+today+'"></label><label>Share with<select name="audience"><option value="class">Our class</option><option value="public">Public after review</option></select></label></div><label>Title (optional)<input type="text" name="title" maxlength="90" placeholder="We’ll use the first line"></label><small class="scopeNote"></small><label class="socialConsent"><input required type="checkbox" name="permission"><span>I have permission from everyone included to share with this audience.</span></label>'+submit('Post to class')+'</form></details>'
- el.innerHTML=(user?composer:link('login?next=diary','Sign in to contribute','link'))+'<div class="entries">'+items.map((r,i)=>'<article class="storyEntry">'+tag(r.day+' · '+(r.audience==='class'?'Our class':'Public')+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3>'+(r.body===r.title?'':'<p class="written">'+esc(r.body)+'</p>')+(r.byline&&r.audience==='class'?'<b>— '+esc(r.byline)+'</b>':'')+'<div class="row">'+(r.kind==='text'?'':action('media'+i,r.kind==='audio'?'▷ Listen to voice note':'View photo','pill plain'))+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>When did we play UNO with Shonali Ma’am? Leave the first entry.</p>')+'</div>'
+ const composer='<details class="card" id="newMemory"><summary>Share a story, photo or voice note</summary><form class="form socialComposer" id="entryForm"><label>Your memory<textarea rows="3" maxlength="900" name="body" placeholder="Bhai, yaad hai…"></textarea></label><small id="diaryDraftHint"></small><div class="socialActions"><label class="attachLabel"><span>＋ Photo or audio</span><input type="file" name="clip" accept="image/jpeg,image/png,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.m4a,.mp3"></label><div id="recording"></div></div><div id="attachmentPreview" hidden></div><small id="clipHint">One photo or audio clip per memory. Audio up to 300 KB. Photo location/EXIF metadata is stripped automatically.</small><div class="socialPair"><label>Memory date<input type="date" required name="day" value="'+today+'"></label><label>Share with<select name="audience"><option value="class">Our class</option><option value="public">Public after review</option></select></label></div><label>Title (optional)<input type="text" name="title" maxlength="90" placeholder="We’ll use the first line"></label><small class="scopeNote"></small><label class="socialConsent"><input required type="checkbox" name="permission"><span>I have permission from everyone included to share with this audience.</span></label>'+submit('Post to class')+'</form></details>'
+ el.innerHTML=(user?composer:link('login?next=diary','Sign in to contribute','link'))+'<div class="entries" id="diaryEntries"></div><div class="diaryPager" id="diaryPager"></div>'
  let dispose=()=>{}
- items.forEach((r,i)=>{
-  const m=$('#media'+i)
-  if(m)m.onclick=async()=>{
-   m.disabled=true
-   try{
-    const x=await api('entryMedia',{id:r.ref})
-    if(!x.media)return notify('This attachment is no longer available.')
-    if(r.kind==='photo')return popup('<h3>'+esc(r.title)+'</h3><img style="width:100%" alt="Diary photograph" src="'+esc(x.media)+'">')
-    const audio=document.createElement('audio')
-    audio.controls=true
-    audio.src=x.media
-    m.replaceWith(audio)
-    audio.play().catch(()=>{})
-   }finally{m.disabled=false}
+ function renderEntries(){
+  const items=allRows.filter(r=>tools||r.live||r.mine)
+  const listEl=$('#diaryEntries')
+  listEl.innerHTML=items.map((r,i)=>'<article class="storyEntry">'+tag(r.day+' · '+(r.audience==='class'?'Our class':'Public')+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3>'+(r.body===r.title?'':'<p class="written">'+esc(r.body)+'</p>')+(r.byline&&r.audience==='class'?'<b>— '+esc(r.byline)+'</b>':'')+'<div class="row">'+(r.kind==='text'?'':action('media'+i,r.kind==='audio'?'▷ Listen to voice note':'View photo','pill plain'))+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('edit'+i,'Edit','link'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>When did we play UNO with Shonali Ma’am? Leave the first entry.</p>')
+  items.forEach((r,i)=>{
+   const m=$('#media'+i)
+   if(m)m.onclick=async()=>{
+    m.disabled=true
+    try{
+     const x=await api('entryMedia',{id:r.ref})
+     if(!x.media)return notify('This attachment is no longer available.')
+     if(r.kind==='photo')return popup('<h3>'+esc(r.title)+'</h3><img style="width:100%" alt="Diary photograph" src="'+esc(x.media)+'">')
+     const audio=document.createElement('audio')
+     audio.controls=true
+     audio.src=x.media
+     m.replaceWith(audio)
+     audio.play().catch(()=>{})
+    }finally{m.disabled=false}
+   }
+   if(tools)$('#publish'+i).onclick=async()=>{if(!r.live&&!confirm('Permission checked for '+r.audience+' sharing, including any attachment?'))return;await api('editEntry',{id:r.ref,value:r.live?'hide':'publish'});dispose();await diary(tools)}
+   if(tools||r.mine)$('#edit'+i).onclick=()=>{
+    popup(tag('Edit memory')+'<h3>Update diary entry</h3><form class="form" id="editEntryForm">'+field('day','Memory date',r.day,'date',10)+field('title','Title',r.title,'text',90)+field('body','Your memory',r.body,'area',900)+submit('Save changes')+'</form>')
+    form('#editEntryForm',async d=>{
+     if(!d.body.trim()||!d.title.trim())throw Error('Title and memory cannot be empty.')
+     await api('updateEntry',{id:r.ref,value:{day:d.day,title:d.title.trim(),body:d.body.trim()}})
+     r.day=d.day;r.title=d.title.trim();r.body=d.body.trim()
+     closeBox();renderEntries();notify('Memory updated')
+    })
+   }
+   if(tools||r.mine)$('#delete'+i).onclick=async()=>{if(confirm('Permanently delete this memory?')){await api('editEntry',{id:r.ref,value:'delete'});dispose();await diary(tools)}}
+  })
+  const pager=$('#diaryPager')
+  if(pager){
+   pager.innerHTML=(items.length?'<small class="muted">Showing '+items.length+' of '+Math.max(totalCount,items.length)+' memories</small>':'')+(hasMore?action('loadMoreDiary','Load older memories','pill plain'):'')
+   if($('#loadMoreDiary'))$('#loadMoreDiary').onclick=async e=>{
+    const b=e.target;b.disabled=true;b.textContent='Loading…'
+    try{
+     const more=await api('diary',{value:{paged:true,limit:PAGE,offset:nextOffset}})
+     const seen=new Set(allRows.map(x=>x.ref))
+     for(const row of (more.items||[]))if(!seen.has(row.ref))allRows.push(row)
+     hasMore=!!more.hasMore
+     nextOffset=more.nextOffset||allRows.length
+     if(more.total)totalCount=more.total
+     renderEntries()
+    }catch(err){fail(err);b.disabled=false;b.textContent='Load older memories'}
+   }
   }
-  if(tools)$('#publish'+i).onclick=async()=>{if(!r.live&&!confirm('Permission checked for '+r.audience+' sharing, including any attachment?'))return;await api('editEntry',{id:r.ref,value:r.live?'hide':'publish'});dispose();await diary(tools)}
-  if(tools||r.mine)$('#delete'+i).onclick=async()=>{if(confirm('Permanently delete this memory?')){await api('editEntry',{id:r.ref,value:'delete'});dispose();await diary(tools)}}
- })
+ }
+ renderEntries()
  if(!user)return
  const f=$('#entryForm'),host=$('#newMemory'),box=$('#recording')
- const {clip,audience,permission,body}=f.elements
+ const {clip,audience,permission,body,title,day}=f.elements
  const preview=$('#attachmentPreview'),post=f.querySelector('.pill')
+ const draftKey='bell_draft_diary_'+user.id
+ try{
+  const saved=JSON.parse(localStorage.getItem(draftKey)||'null')
+  if(saved&&(saved.body||saved.title)){
+   if(saved.body)body.value=saved.body
+   if(saved.title)title.value=saved.title
+   if(saved.day)day.value=saved.day
+   if(saved.audience)audience.value=saved.audience
+   $('#diaryDraftHint').textContent='Unsaved draft restored.'
+  }
+ }catch{}
+ const saveDraft=()=>{
+  try{
+   if(body.value.trim()||title.value.trim())localStorage.setItem(draftKey,JSON.stringify({body:body.value,title:title.value,day:day.value,audience:audience.value}))
+   else localStorage.removeItem(draftKey)
+  }catch{}
+ }
+ f.addEventListener('input',saveDraft)
+ const beforeUnload=e=>{if(f.isConnected&&(body.value.trim()||title.value.trim())){e.preventDefault();e.returnValue=''}}
+ window.addEventListener('beforeunload',beforeUnload)
  function audienceChanged(){
   const local=audience.value==='class'
   f.querySelector('.scopeNote').textContent=local?'Shared immediately with signed-in members.':'The committee reviews this for everyone on the internet.'
   post.textContent=local?'Post to class':'Send for review'
   permission.checked=false
  }
- audience.onchange=audienceChanged
+ audience.onchange=()=>{audienceChanged();saveDraft()}
  audienceChanged()
  let attached=null,objectUrl='',mic,rec,tick,stopped=false,preparing=false
  function clearClip(){
@@ -231,6 +298,7 @@ async function diary(tools){
   stopped=true;stop();clearClip()
   document.removeEventListener('visibilitychange',pause)
   window.removeEventListener('pagehide',stop)
+  window.removeEventListener('beforeunload',beforeUnload)
  }
  document.addEventListener('visibilitychange',pause)
  window.addEventListener('pagehide',stop)
@@ -242,16 +310,18 @@ async function diary(tools){
   if(file?.size){
    if(file.type.startsWith('image/'))media=await jpeg(file)
    else{
-    const type=file.type.split(';')[0].replace('audio/x-m4a','audio/mp4').replace('audio/x-wav','audio/wav')
+    let type=(file.type||'').split(';')[0].toLowerCase().replace('audio/x-m4a','audio/mp4').replace('audio/x-wav','audio/wav').replace('audio/mp3','audio/mpeg')
+    if(!type&&file.name){const ext=file.name.split('.').pop().toLowerCase();type={mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',ogg:'audio/ogg',wav:'audio/wav',webm:'audio/webm'}[ext]||''}
     if(!/^audio\/(webm|mp4|mpeg|ogg|wav)$/.test(type))throw Error('Use a short audio clip in MP3, MP4, OGG, WAV or WebM format.')
     media=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+reader.result.split(',')[1]);reader.onerror=()=>reject(Error('Cannot open audio.'));reader.readAsDataURL(file)})
    }
   }
   const text=d.body.trim()||d.title.trim()||(file?(file.type.startsWith('image/')?'A photo from 10 I':'A voice note from 10 I'):'')
   if(!text){body.focus();throw Error('Write a memory or add a photo or voice note.')}
-  const title=d.title.trim()||text.split('\n')[0].slice(0,65)
+  const entryTitle=d.title.trim()||text.split('\n')[0].slice(0,65)
   if(!d.permission||!permission.checked||attached!==file||d.audience!==audience.value)throw Error('Confirm permission for this audience before posting.')
-  await api('sendEntry',{value:{day:d.day,title,body:text,media,audience:d.audience,consent:true}})
+  await api('sendEntry',{value:{day:d.day,title:entryTitle,body:text,media,audience:d.audience,consent:true}})
+  try{localStorage.removeItem(draftKey)}catch{}
   dispose()
   if(!tools&&params.has('compose')){params.delete('compose');history.replaceState(null,'',go('diary'))}
   await diary(tools);notify(d.audience==='class'?'Posted to the class diary':'Sent for public review')
@@ -314,6 +384,7 @@ async function photoQueue(tools){
    popup(tag('Class photo · '+id)+'<h3>'+esc(nameOf(id))+'</h3><img style="max-height:45vh;max-width:100%" src="'+esc(x.src)+'" alt="Pending portrait"><p>Confirm the person and permission to show this photo to the class.</p><div class="row">'+action('allowPic','Approve photo')+action('denyPic','Decline','link')+'</div>')
    for(const k of ['allowPic','denyPic'])$('#'+k).onclick=async()=>{
     await api('portraitReview',{id,value:{ref:x.ref,allow:k==='allowPic'}})
+    clearImageCache('slot:'+(100+Number(id.slice(4))))
     closeBox();await refresh()
     if($('#pickStudent').value===id)await $('#pickStudent').onchange()
    }
@@ -327,7 +398,7 @@ async function recess(){
  function draw(){
   $('#breaks').innerHTML=data.games.map((g,i)=>'<article class="masti">'+tag('0'+(i+1)+' / '+g.label)+'<h2>'+esc(g.title)+'</h2><p>'+esc(g.story)+'</p><strong>'+esc(g.ask)+'</strong><div>'+g.options.map((opt,j)=>{
    const picks=data.picks.filter(r=>r.game===i&&r.pick===j)
-   return '<button data-game="'+i+'" data-answer="'+j+'" aria-pressed="'+picks.some(r=>r.owner===user.id)+'"><b>'+esc(opt)+' · '+picks.length+'</b><small>'+picks.map(r=>esc(nameOf(r.owner))).join(', ')+'</small></button>'
+   return '<button type="button" data-game="'+i+'" data-answer="'+j+'" aria-pressed="'+picks.some(r=>r.owner===user.id)+'"><b>'+esc(opt)+' · '+picks.length+'</b><small>'+picks.map(r=>esc(nameOf(r.owner))).join(', ')+'</small></button>'
   }).join('')+'</div></article>').join('')
   all('[data-game]').forEach(b=>b.onclick=async()=>{
    all('[data-game]').forEach(x=>x.disabled=true)
@@ -342,24 +413,24 @@ async function recess(){
 function teacherBookButton(){
  $('.secureDesk').insertAdjacentHTML('afterend','<div class="breaklink">'+tag('From your students')+action('openBook','My memory book ↗','serif')+'<p>Read your class tributes and save a copy.</p></div>')
  $('#openBook').onclick=async()=>{
-  const entries=(await api('messages')).filter(m=>m.dest===user.id)
+  const entries=(await api('messages',{id:user.id})).filter(m=>m.dest===user.id)
   const notes=entries.filter(m=>m.live)
-  const i=teachers.findIndex(t=>t.id===user.id)
-  const html='<article class="memoryBook">'+tag('Army Public School · Lucknow / 2026–27')+'<h1>Dear '+esc(user.name)+',</h1><p class="pen">With love, from Class 10 I</p><section>'+tag('A line we’ll always remember')+'<h2>“'+esc(copy['quote'+i]||lessons[i][1])+'”</h2><p>'+esc(copy['remark'+i]||rubrics[i][3])+'</p></section>'+notes.map((n,j)=>'<section>'+tag('Letter '+String(j+1).padStart(2,'0'))+'<p class="written">'+esc(n.body)+'</p><b>— '+esc(nameOf(n.owner))+'</b></section>').join('')+'<p class="pen">Second floor, last corner. Beside the stairs.</p></article>'
+  const i=teachers.findIndex(t=>t.id===user.id),ti=teacherSlotIndex(teachers[i])
+  const html='<article class="memoryBook">'+tag('Army Public School · Lucknow / 2026–27')+'<h1>Dear '+esc(user.name)+',</h1><p class="pen">With love, from Class 10 I</p><section>'+tag('A line we’ll always remember')+'<h2>“'+esc(copy['quote'+ti]||lessons[ti][1])+'”</h2><p>'+esc(copy['remark'+ti]||rubrics[ti][3])+'</p></section>'+notes.map((n,j)=>'<section>'+tag('Letter '+String(j+1).padStart(2,'0'))+'<p class="written">'+esc(n.body)+'</p><b>— '+esc(nameOf(n.owner))+'</b></section>').join('')+'<p class="pen">Second floor, last corner. Beside the stairs.</p></article>'
   popup('<div class="row">'+action('keepBook','Print / Save PDF')+link('teachers?teacher='+i,'Class tributes ('+(entries.length-notes.length)+' older pending)','link')+'</div><small>Only published tributes appear in your book. Students can write from your Teachers page.</small>'+html,true)
   $('#keepBook').onclick=printKeepsake
  }
 }
 function printKeepsake(){
-   const print=$('.memoryBook').cloneNode(true)
-   print.id='memoryPrint';document.body.append(print)
-   const clear=()=>print.remove()
-   window.addEventListener('afterprint',clear,{once:true});$('dialog').addEventListener('close',clear,{once:true})
-   window.print()
-  }
+ const print=$('.memoryBook').cloneNode(true)
+ print.id='memoryPrint';document.body.append(print)
+ const clear=()=>print.remove()
+ window.addEventListener('afterprint',clear,{once:true});$('dialog').addEventListener('close',clear,{once:true})
+ window.print()
+}
 async function studentBook(){
  const id=user.id
- const [photo,stories]=await Promise.all([api('image',{slot:100+Number(id.slice(4))}),api('friends',{id})])
+ const [photo,stories]=await Promise.all([cachedImage(100+Number(id.slice(4))).catch(()=>({})),api('friends',{id})])
  const member=students.find(p=>p.id===id),profile=member.profile
  const details=Object.entries(profileFields).filter(([key])=>profile[key]).map(([key,label])=>'<section>'+tag(label)+'<p class="written">'+esc(profile[key])+'</p></section>').join('')
  const notes=stories.filter(n=>n.live).map(n=>'<section>'+tag('From '+nameOf(n.writer))+(n.nick?'<h3>'+esc(n.nick)+'</h3>':'')+'<p class="written">'+esc(n.story)+'</p></section>').join('')
