@@ -1,6 +1,6 @@
 const ride=['ride1.jpg','ride2.jpg']
 const originals=['0.jpg',...ride]
-const VERSION=8.1
+const VERSION=8.2
 const ensured=new Set()
 const rateHits=new Map()
 function readSlide(raw,i){
@@ -162,13 +162,13 @@ export default {async fetch(req,env){
    ])
   }
   resetAt=done?.applied||(await one('SELECT applied FROM bell_migrations WHERE name=?',migration)).applied
-  const renameMig='v8_rename_ayushman'
+  const renameMig='v8_2_rename_ayushman_tripathi'
   if(!await one('SELECT 1 FROM bell_migrations WHERE name=?',renameMig)){
    await ensure('voices','CREATE TABLE IF NOT EXISTS voices(owner TEXT PRIMARY KEY,ref TEXT UNIQUE,body TEXT,byline TEXT,state TEXT)')
    const onceR=" AND NOT EXISTS(SELECT 1 FROM bell_migrations WHERE name=?)"
    await db.batch([
-    q("UPDATE people SET name='Ayushman Triphati' WHERE lower(trim(name))='ayushman trivedi'"+onceR,renameMig),
-    q("UPDATE voices SET byline='Ayushman Triphati' WHERE lower(trim(byline))='ayushman trivedi'"+onceR,renameMig),
+    q("UPDATE people SET name='Ayushman Tripathi' WHERE lower(trim(name)) IN ('ayushman trivedi','ayushman triphati')"+onceR,renameMig),
+    q("UPDATE voices SET byline='Ayushman Tripathi' WHERE lower(trim(byline)) IN ('ayushman trivedi','ayushman triphati')"+onceR,renameMig),
     q("INSERT OR IGNORE INTO bell_migrations VALUES(?,unixepoch())",renameMig)
    ])
   }
@@ -278,13 +278,19 @@ export default {async fetch(req,env){
     await q('UPDATE diary_locks SET blocked=CASE WHEN tries>=4 THEN unixepoch()+600 ELSE blocked END,tries=(tries+1)%5 WHERE id=?',me).run()
     check(false,'Current password is incorrect.')
    }
-   check(typeof value==='string'&&value.trim().length>=8&&value.length<=128&&!['class10thi',person.name.toLowerCase(),me].includes(value.trim().toLowerCase()),'Choose a different password with 8 or more characters.',400)
+   const nextPass=isObj(value)?value.password:value
+   const revokeQr=isObj(value)&&value.revokeQr===true
+   check(typeof nextPass==='string'&&nextPass.trim().length>=8&&nextPass.length<=128&&!['class10thi',person.name.toLowerCase(),me].includes(nextPass.trim().toLowerCase()),'Choose a different password with 8 or more characters.',400)
    const salt='v8:'+crypto.randomUUID(),enc=new TextEncoder()
-   const mat=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits'])
+   const mat=await crypto.subtle.importKey('raw',enc.encode(nextPass),'PBKDF2',false,['deriveBits'])
    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:100000,salt:enc.encode(salt)},mat,256)
    const verifier=await sha(Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join(''))
    const changed=await q('UPDATE diary_locks SET verifier=?,salt=?,tries=0,blocked=0 WHERE id=? AND salt=? AND EXISTS (SELECT 1 FROM bell_sessions WHERE token=? AND owner=?)',verifier,salt,me,lock.salt,sid,me).run()
    check(changed.meta.changes,'Please sign in again.',401)
+   if(revokeQr){
+    const rotated=await sha(crypto.randomUUID()+crypto.randomUUID())
+    await q('UPDATE people SET digest=? WHERE id=?',rotated,me).run()
+   }
   }
   await initSessionMeta()
   await db.batch([q('DELETE FROM bell_session_meta WHERE token IN (SELECT token FROM bell_sessions WHERE owner=?)',me),q('DELETE FROM bell_sessions WHERE owner=?',me)])
@@ -427,10 +433,11 @@ export default {async fetch(req,env){
   return out()
  }
  if(op==='classVoices'){await initVoices();return out(await all("SELECT byline,body FROM voices WHERE state='class'"))}
- if(['chatList','thread','sendChat','removeChat'].includes(op)){
+ if(['chatList','thread','sendChat','removeChat','chatMedia'].includes(op)){
   check(s||t)
   await ensure('bell_chat','CREATE TABLE IF NOT EXISTS bell_chat(seq INTEGER PRIMARY KEY AUTOINCREMENT,author TEXT NOT NULL,recipient TEXT NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL)')
   await ensure('bell_chat_reads','CREATE TABLE IF NOT EXISTS bell_chat_reads(owner TEXT NOT NULL,peer TEXT NOT NULL,last_seq INTEGER NOT NULL,PRIMARY KEY(owner,peer))')
+  await ensure('bell_chat_media','CREATE TABLE IF NOT EXISTS bell_chat_media(seq INTEGER PRIMARY KEY,media TEXT NOT NULL)')
   if(op==='chatList'){
    return out(await all(`SELECT peer,recent,
     (SELECT count(*) FROM bell_chat m WHERE m.author=c.peer AND m.recipient=? AND m.seq>COALESCE((SELECT last_seq FROM bell_chat_reads r WHERE r.owner=? AND r.peer=c.peer),0)) AS unread,
@@ -438,13 +445,29 @@ export default {async fetch(req,env){
     FROM (SELECT CASE WHEN author=? THEN recipient ELSE author END AS peer,max(seq) AS recent FROM bell_chat WHERE author=? OR recipient=? GROUP BY peer) c ORDER BY recent DESC`,me,me,me,me,me))
   }
   check((s&&teacher.test(id))||(t&&student.test(id)))
+  if(op==='chatMedia'){
+   check(Number.isSafeInteger(slot)&&slot>0,'Invalid voice note.',400)
+   const msg=await one('SELECT seq FROM bell_chat WHERE seq=? AND ((author=? AND recipient=?) OR (recipient=? AND author=?))',slot,me,id,me,id)
+   check(msg,'Voice note unavailable.',404)
+   return out(await one('SELECT media FROM bell_chat_media WHERE seq=?',slot)||{})
+  }
   if(op==='sendChat'){
-   check(typeof value==='string'&&value.trim()&&value.length<=1200,'Write up to 1,200 characters.',400)
    check(await one('SELECT id FROM people WHERE id=?',id))
    check((await one('SELECT COUNT(*) AS n FROM bell_chat WHERE author=? AND created>unixepoch()-60',me)).n<25,'Please wait a minute before sending more.',429)
-   await q('INSERT INTO bell_chat(author,recipient,body,created) VALUES(?,?,?,unixepoch())',me,id,value.trim()).run()
+   if(isObj(value)&&value.audio){
+    const audio=value.audio,secs=Math.min(15,Math.max(1,Math.round(Number(value.secs)||1)))
+    check(typeof audio==='string'&&audio.length<380000&&/^data:audio\/(webm|mp4|mpeg|ogg|wav);base64,[A-Za-z0-9+/]+=*$/.test(audio),'Voice note must be 15 seconds or shorter.',400)
+    const inserted=await one('INSERT INTO bell_chat(author,recipient,body,created) VALUES(?,?,?,unixepoch()) RETURNING seq',me,id,'[[voice:'+secs+']]')
+    if(inserted?.seq)await q('INSERT OR REPLACE INTO bell_chat_media(seq,media) VALUES(?,?)',inserted.seq,audio).run()
+   }else{
+    check(typeof value==='string'&&value.trim()&&value.length<=1200,'Write up to 1,200 characters.',400)
+    await q('INSERT INTO bell_chat(author,recipient,body,created) VALUES(?,?,?,unixepoch())',me,id,value.trim()).run()
+   }
   }
-  if(op==='removeChat')await q('DELETE FROM bell_chat WHERE seq=? AND author=? AND recipient=?',value,me,id).run()
+  if(op==='removeChat'){
+   const del=await q('DELETE FROM bell_chat WHERE seq=? AND author=? AND recipient=?',value,me,id).run()
+   if(del.meta.changes)await q('DELETE FROM bell_chat_media WHERE seq=?',value).run()
+  }
   if(op==='thread'&&isObj(value)&&Number.isSafeInteger(value.after)&&value.after>=0){
    const fresh=await all('SELECT * FROM bell_chat WHERE seq>? AND ((author=? AND recipient=?) OR (recipient=? AND author=?)) ORDER BY seq ASC LIMIT 100',value.after,me,id,me,id)
    const top=fresh.length?fresh[fresh.length-1].seq:value.after
