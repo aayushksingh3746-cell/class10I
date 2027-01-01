@@ -21,6 +21,7 @@ function studentDesk(person){
   <div class="deskLinks">
    ${link('inbox','Private messages <span id="deskUnread"></span>↗','link')}
    ${action('letterJump','My letters · '+notes.length,'link')}
+   ${link('diary?mine=1','My contributions ↗','link')}
    ${link('recess','Lunch break ↗','link')}
    ${action('myPage','My yearbook PDF ↗','link')}
   </div>
@@ -42,10 +43,10 @@ function studentDesk(person){
    <div class="privacySummary card">
     <h3>Your privacy at a glance</h3>
     <ul>
-     <li><b>Only you:</b> Private drafts, personal teacher letters, and private chats (shared only with that teacher).</li>
+     <li><b>Private in the app</b> · Only you and the teacher can read your personal letters and conversations here. Database operators can access stored data.</li>
      <li><b>Class only:</b> Your profile, portrait, and “Our class” posts are visible only to signed-in members of 10 I.</li>
      <li><b>Photo safety:</b> Uploaded photos are re-encoded on your device to strip GPS location and camera EXIF data before saving.</li>
-     <li><b>Shared device protection:</b> Tap the shield icon in the header (or press <code>Alt+L</code>) to blur private content anytime.</li>
+     <li><b>Shared device protection:</b> Tap the shield icon in the header (or press <code>Alt+L</code>) to cover the screen. Sign out before leaving a shared device.</li>
     </ul>
    </div>
   </section>

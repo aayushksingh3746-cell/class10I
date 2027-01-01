@@ -48,3 +48,10 @@
 .voiceBtn{white-space:nowrap;padding:0 14px;min-height:44px}.voiceBtn.active{background:#892e2b!important;color:#fff!important;border-color:#892e2b!important}.voiceWrap{margin:2px 0}.chatBubble.mine .playVoice{background:rgba(255,255,255,.15);color:#fffdf6;border-color:rgba(255,255,255,.35)}
 
 #list[data-offline]::before{content:"Couldn’t refresh. Showing the last saved class list while we reconnect.";grid-column:1/-1;color:#892e2b;font-size:.95rem;padding:10px 0}
+
+#screenCover{width:min(90vw,420px);text-align:center;padding:32px;color:#17382f;background:#faf8f1;border:0;border-radius:20px}
+#screenCover::backdrop{background:#15352e}
+body.privacyBlur #app,body.privacyBlur dialog:not(#screenCover),body.privacyBlur #toast{visibility:hidden!important}
+.issue9{background:#f5f0e3;padding:18px;border-radius:12px;margin:14px 0;gap:18px}
+.issue9 progress{width:100%;accent-color:#174739;display:block;margin:12px 0}
+#auditCard .search{width:100%;margin:10px 0}

@@ -69,7 +69,9 @@ function teaching(){
   form('#letter',async value=>{
    const trimmed=value.body.trim()
    if(!trimmed&&!confirm('Delete this letter?'))return
-   await api('note',{id,value:{body:trimmed,live:!!value.live}})
+   if(!trimmed&&!old){closeBox();return}
+   if(value.live&&trimmed&&!confirm('Publish this letter to '+(id==='batch'?'all signed-in members':nameOf(id))+'?'))return
+   await api('note',{id,value:{body:trimmed,live:!!value.live,previous:old?{body:old.body,published:old.published}:null}})
    const idx=book.notes.findIndex(n=>n.author===user.id&&n.target===id)
    if(trimmed){
     const updated={author:user.id,target:id,body:trimmed,published:value.live?1:0}
@@ -77,11 +79,24 @@ function teaching(){
    }else if(idx>=0)book.notes.splice(idx,1)
    closeBox()
    notify(trimmed?value.live?'Published':'Draft saved':'Deleted')
-   if($('#letterCount'))$('#letterCount').innerHTML=tag(myNotes().filter(n=>n.target!=='batch').length+' / 44 written')
+   progress()
    $('#find')?.runNow()
    document.querySelector('[data-write="'+id+'"]')?.focus()
   })
  }
+ const progress=()=>{
+  const notes=myNotes().filter(n=>n.target!=='batch'),sent=notes.filter(n=>n.published).length
+  $('#letterCount').innerHTML='<div class="issue9">'+tag('Individual letters')+'<h3>'+sent+' published · '+(notes.length-sent)+' drafts</h3><progress max="'+students.length+'" value="'+sent+'"></progress>'+action('nextStudent','Next unwritten letter · '+(students.length-notes.length),'link')+'</div>'
+  const next=students.find(x=>!find(x.id))
+  $('#nextStudent').disabled=!next
+  $('#nextStudent').onclick=()=>next&&write(next.id)
+ }
+ progress()
+ const inboxLink=$('.sheet a[href="/inbox"]')
+ if(inboxLink)api('chatList').then(rows=>{
+  const count=rows.reduce((n,r)=>n+r.unread,0)
+  if(count)inboxLink.append(' · '+count+' unread')
+ }).catch(()=>{})
  $('#everyone').onclick=()=>write('batch')
  filter('#find',q=>{
   const mode=$('#letterFilter').value

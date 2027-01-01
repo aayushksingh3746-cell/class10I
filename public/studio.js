@@ -18,15 +18,25 @@ async function studio(initial){
  if(tab==='review')return moderation(tools)
  if(tab==='export')return backup(tools)
  if(tab==='overview'){
-  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected · V8.3')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div><div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div><div class="card" id="auditCard"><h3>Recent committee activity</h3><p class="skeletonLine"></p></div>'
-  api('auditLog').then(rows=>{
-   const card=$('#auditCard')
-   if(!card)return
-   card.innerHTML='<h3>Recent committee activity</h3>'+(rows.length?'<ul class="auditList">'+rows.map(r=>'<li><b>'+esc(r.action.replace(/_/g,' '))+'</b>'+(r.detail?' · '+esc(r.detail):'')+' <small>'+esc(new Date(r.at*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'</small></li>').join('')+'</ul>':'<p class="muted">No committee actions logged yet.</p>')
-  }).catch(()=>{})
+  tools.innerHTML=tag(demo?'Offline sample':'Cloudflare D1 · Connected · V9')+'<div class="grid">'+[['Students',students.length],['Teachers',teachers.length]].map(([k,n])=>'<div class="card stat"><b>'+n+'</b>'+k+'</div>').join('')+'</div><div class="card"><h3>What would you like to do?</h3>'+['Issue or revoke a pass','Change the cover','Grade, comment and update portraits','Edit photos, awards & farewell','Manage shared links','Read committee messages'].map((s,i)=>link(jump(entries[i+1][0]),'<div><b>'+entries[i+1][1][0]+'</b><small>'+s+'</small></div>'+icon('arrow'),'bar jump')).join('')+'</div><div class="card">'+entries.slice(7).map(([k,[l]])=>link(jump(k),l+icon('arrow'),'bar jump')).join('')+'</div><div class="card" id="auditCard"><h3>Recent committee activity</h3><p class="skeletonLine"></p></div>'
+  const card=$('#auditCard')
+  async function loadAudit(){
+   const start=performance.now()
+   card.innerHTML='<p role="status">Checking the committee log…</p>'
+   try{
+    const rows=await api('auditLog')
+    card.innerHTML='<h3>Committee activity</h3><small>Last '+rows.length+' events · '+Math.round(performance.now()-start)+' ms round trip</small><div class="row">'+action('reloadLog','Refresh','link')+action('hideScreen','Hide screen','link')+'</div><label>Filter by action or ID<input id="logQuery" class="search" type="search"></label><ul class="auditList"></ul>'
+    $('#hideScreen').onclick=()=>togglePrivacy()
+    filter('#logQuery',q=>{
+     card.querySelector('ul').innerHTML=rows.filter(r=>(r.action.replaceAll('_',' ')+' '+r.detail).toLowerCase().includes(q)).map(r=>'<li><b>'+esc(r.action.replaceAll('_',' '))+'</b> · '+esc(r.detail||'')+' <small>'+esc(new Date(r.at*1000).toLocaleString('en-IN'))+'</small></li>').join('')||'<li>No matching activity</li>'
+    })
+   }catch(e){card.innerHTML='<p>'+esc(e.message)+'</p>'+action('reloadLog','Retry')}
+   $('#reloadLog').onclick=loadAudit
+  }
+  await loadAudit()
  }else if(tab==='inbox'){
   const rows=await api('inbox')
-  tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p></article>').join('')||'No messages yet.'
+  tools.innerHTML=rows.map(r=>'<article class="card"><b>'+esc(nameOf(r.sender))+'</b> · <small>'+new Date(r.sent<1e12?r.sent*1000:r.sent).toLocaleString('en-IN')+'</small><p class="written">'+esc(r.body)+'</p>'+(r.body.startsWith('Diary report · ')?link('admin?tab=diary','Review diary','link'):'')+'</article>').join('')||'No messages yet.'
  }else if(tab==='passes')await passes(tools)
  else{
   const sets={faculty:teachers.map(t=>t.name),album:scenes.map(a=>a[0])}
@@ -66,7 +76,7 @@ async function studio(initial){
      if(!f)return
      const stamp=++revision;b.disabled=true;src=''
      try{
-      const result=await jpeg(f,1800)
+      const result=await jpeg(f,tab==='faculty'?850:1600)
       if(stamp!==revision)return
       src=result
       shot.src=src;shot.hidden=false

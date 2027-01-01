@@ -20,7 +20,7 @@ async function chatRoom(){
   filter('#find',q=>{
    $('#threads').innerHTML=ordered.filter(p=>matches(p,q)).map(p=>{
     const info=byPeer.get(p.id)
-    const preview=info?.preview?parseChatBody(info.preview).text.slice(0,55):''
+    const preview=info?.recent?'Open conversation':''
     const badge=info?.unread>0?'<span class="unreadBadge">'+info.unread+'</span>':''
     return link('inbox?to='+p.id,'<span class="avatar">'+initials(p.name)+'</span><span class="threadMeta"><strong>'+esc(p.name)+'</strong><small>'+esc(preview||(info?'Open conversation':'Start conversation'))+'</small></span>'+badge+icon('arrow'),'threadLink')
    }).join('')||'<p>No match. Try a shorter name.</p>'
@@ -46,21 +46,46 @@ async function chatRoom(){
   input.focus()
  }
  $('#cancelReply').onclick=()=>setReply(null)
- chatSearch.oninput=()=>{searchQ=chatSearch.value.trim().toLowerCase();render(false,true)}
+ let matches9=[],generation=0,debounce,ack=0
+ function searchHistory(){
+  const n=++generation
+  clearTimeout(debounce)
+  searchQ=chatSearch.value.trim()
+  matches9=[]
+  if(!searchQ){notice();render(false,true);return}
+  $('#delivery').textContent='Searching…'
+  debounce=setTimeout(async()=>{
+   try{
+    const res=await api('thread',{id,value:{search:searchQ}})
+    if(n!==generation||!box.isConnected)return
+    matches9=res.items
+    $('#delivery').textContent=res.more?'Latest 100 matches':matches9.length+' matches'
+    render(false,true)
+   }catch(e){if(n===generation)fail(e)}
+  },300)
+ }
+ function notice(){if($('#delivery'))$('#delivery').textContent=defaultStatus}
+ chatSearch.oninput=searchHistory
  function render(older=false,forceScroll=false){
   if(!box.isConnected)return
+  const playing=Array.from(box.querySelectorAll('audio')).map(a=>[a.closest('[data-seq]').dataset.seq,a])
   const previous=box.scrollHeight,top=box.scrollTop,near=forceScroll||previous-top-box.clientHeight<90
-  const visible=searchQ?rows.filter(m=>parseChatBody(m.body).text.toLowerCase().includes(searchQ)):rows
+  const visible=searchQ?matches9:rows
   const bubbles=visible.map(m=>{
    const parsed=parseChatBody(m.body)
    const mine=m.author===user.id
    const ticks=mine?(m.seq<=peerRead?' <span class="ticks read" title="Read">✓✓</span>':' <span class="ticks" title="Sent">✓</span>'):''
-   const quote=parsed.replyQuote?'<blockquote class="replyQuote">'+esc(parsed.replyQuote)+'</blockquote>':''
+   const parent=parsed.replySeq&&rows.find(x=>x.seq===parsed.replySeq)
+   const quote=parsed.replySeq?'<blockquote class="replyQuote">'+esc(parent?parseChatBody(parent.body).text.slice(0,65):'Earlier message unavailable')+'</blockquote>':''
    const content=parsed.voiceSecs?'<div class="voiceWrap"><button type="button" class="pill plain playVoice" data-voice="'+m.seq+'">▷ Play voice note ('+parsed.voiceSecs+'s)</button></div>':'<div>'+esc(parsed.text)+'</div>'
    return '<article class="chatBubble '+(mine?'mine':'')+'" data-seq="'+m.seq+'">'+quote+content+'<small>'+esc(clock(m.created))+ticks+' <button type="button" data-reply="'+m.seq+'">Reply</button>'+(mine?' <button type="button" data-unsend="'+m.seq+'">Unsend</button>':'')+'</small></article>'
   }).join('')
   const retryHtml=failedMsg?'<article class="chatBubble mine failedBubble"><div>'+esc(typeof failedMsg==='string'?parseChatBody(failedMsg).text:'Voice note')+'</div><small>Not sent · <button type="button" id="retrySend">Retry</button> <button type="button" id="dropFailed">Discard</button></small></article>':''
   box.innerHTML=(!searchQ&&hasMore?action('earlier','Earlier messages','link'):'')+(bubbles||'<p class="startChat">'+(searchQ?'No messages match that search.':'Say hello to '+esc(active.name)+'.')+'</p>')+retryHtml
+  for(const [seq,a] of playing){
+   const holder=box.querySelector('[data-voice="'+seq+'"]')
+   if(holder)holder.replaceWith(a);else a.pause()
+  }
   box.scrollTop=older?box.scrollHeight-previous+top:near?box.scrollHeight:top
   if($('#earlier'))$('#earlier').onclick=()=>loadOlder()
   all('[data-voice]').forEach(b=>b.onclick=async()=>{
@@ -74,13 +99,13 @@ async function chatRoom(){
     au.play().catch(()=>{})
    }catch(e){b.disabled=false;b.textContent='▷ Retry voice note';fail(e)}
   })
-  all('[data-reply]').forEach(b=>b.onclick=()=>{const m=rows.find(x=>x.seq===+b.dataset.reply);if(m)setReply(m)})
+  all('[data-reply]').forEach(b=>b.onclick=()=>{const m=visible.find(x=>x.seq===+b.dataset.reply);if(m)setReply(m)})
   all('[data-unsend]').forEach(b=>b.onclick=async()=>{
    if(!confirm('Remove this message for both of you?'))return
    const seq=+b.dataset.unsend
    try{
     const fresh=await api('removeChat',{id,value:seq})
-    rows=Array.isArray(fresh)?fresh:rows.filter(m=>m.seq!==seq)
+    rows=rows.filter(m=>m.seq!==seq);matches9=matches9.filter(m=>m.seq!==seq)
     render()
    }catch(e){fail(e)}
   })
@@ -116,12 +141,14 @@ async function chatRoom(){
   pollBusy=true
   try{
    const lastSeq=rows.length?rows[rows.length-1].seq:0
-   const res=await api('thread',{id,value:{after:lastSeq,visible:rows.slice(-500).map(m=>m.seq)}})
+   const seen=!searchQ&&!document.hidden&&document.hasFocus()&&!document.body.classList.contains('privacyBlur')&&box.scrollHeight-box.scrollTop-box.clientHeight<75?Math.max(0,...rows.filter(m=>m.author===id).map(m=>m.seq)):0
+   const res=await api('thread',{id,value:{after:lastSeq,seen:seen>ack?seen:0,visible:rows.slice(-400).concat(matches9).map(m=>m.seq)}})
+   ack=Math.max(ack,seen)
    if(!box.isConnected)return false
    if(reconnecting){reconnecting=false;$('#delivery').textContent=defaultStatus}
    const fresh=res.items||[]
    let changed=false
-   if(res.removed?.length){rows=rows.filter(m=>!res.removed.includes(m.seq));changed=true}
+   if(res.removed?.length){rows=rows.filter(m=>!res.removed.includes(m.seq));matches9=matches9.filter(m=>!res.removed.includes(m.seq));if(res.removed.includes(replyTo?.seq))setReply(null);changed=true}
    if(res.peerRead!==undefined&&res.peerRead!==peerRead){peerRead=res.peerRead;changed=true}
    if(fresh.length){
     const seen=new Set(rows.map(m=>m.seq))
@@ -138,13 +165,20 @@ async function chatRoom(){
   sendBusy=true;input.readOnly=true
   try{
    if(payload!==previous){nonce=crypto.randomUUID();previous=payload}
-   const fresh=await api('sendChat',{id,value:payload,slot:nonce})
+   let fresh
+   try{fresh=await api('sendChat',{id,value:payload,slot:nonce})}
+   catch(err){
+    if(!/timed out|connection lost/i.test(err.message)||!box.isConnected)throw err
+    await new Promise(resolve=>setTimeout(resolve,800))
+    fresh=await api('sendChat',{id,value:payload,slot:nonce})
+   }
    previous=null
    if(!box.isConnected)return
    const list=Array.isArray(fresh)?fresh:[]
    const old=rows.length>50&&list.length===50?rows.filter(m=>m.seq<list[0].seq):[]
    rows=old.concat(list)
    failedMsg=null
+   if(searchQ){chatSearch.value='';searchHistory()}
    if(typeof payload==='string'){
     setReply(null)
     input.value=''
@@ -168,13 +202,16 @@ async function chatRoom(){
    if(rec?.state==='recording')rec.stop()
    mic?.getTracks().forEach(t=>t.stop());mic=null
   }
-  cleanup.push(()=>{aborted=true;stopRec()})
+  const pauseMic=()=>{if(document.hidden)stopRec()}
+  document.addEventListener('screenCovered',stopRec)
+  document.addEventListener('visibilitychange',pauseMic)
+  cleanup.push(()=>{aborted=true;stopRec();document.removeEventListener('screenCovered',stopRec);document.removeEventListener('visibilitychange',pauseMic)})
   vBtn.onclick=async()=>{
    if(rec?.state==='recording'){vBtn.disabled=true;return stopRec()}
    vBtn.disabled=true
    try{
     mic=await navigator.mediaDevices.getUserMedia({audio:true})
-    if(aborted||!vBtn.isConnected){stopRec();return}
+    if(aborted||!vBtn.isConnected||document.hidden||document.body.classList.contains('privacyBlur')){stopRec();vBtn.disabled=false;return}
     rec=new MediaRecorder(mic,{audioBitsPerSecond:32000})
     const parts=[]
     rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
@@ -187,7 +224,16 @@ async function chatRoom(){
      if(blob.size>265000)return notify('Voice note too large. Keep it under 15 seconds.')
      const baseType=(blob.type||'audio/webm').split(';')[0].toLowerCase()
      const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res('data:'+baseType+';base64,'+r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})
-     await sendPayload({audio:dataUrl,secs})
+     if(aborted||!vBtn.isConnected)return
+     const preview=document.createElement('section')
+     preview.className='issue9'
+     preview.innerHTML='<b>Voice note for '+esc(active.name)+'</b><p>Only sent when you tap Send voice.</p><audio controls style="width:100%"></audio><div class="row">'+action('sendVoice9','Send voice')+action('discardVoice9','Discard','link')+'</div>'
+     preview.querySelector('audio').src=dataUrl
+     $('#chatSend').before(preview)
+     vBtn.disabled=true
+     const discard=()=>{preview.querySelector('audio').pause();preview.remove();vBtn.disabled=false}
+     $('#discardVoice9').onclick=discard
+     $('#sendVoice9').onclick=async()=>{if(sendBusy)return;discard();await sendPayload({audio:dataUrl,secs})}
     }
     started=Date.now();rec.start()
     vBtn.disabled=false;vBtn.classList.add('active');vBtn.textContent='Stop 0s'
@@ -205,12 +251,13 @@ async function chatRoom(){
   if(!clean)return
   let full=clean
   if(replyTo){
-   const snip=parseChatBody(replyTo.body).text.replace(/[\[\]\r\n]+/g,' ').trim().slice(0,60)
-   full=('[[reply:'+replyTo.seq+':'+snip+']]\n'+clean).slice(0,1200)
+   const snip=''
+   full='[[reply:'+replyTo.seq+':'+snip+']]\n'+clean
+   if(full.length>1200)throw Error('Shorten your reply by '+(full.length-1200)+' characters.')
   }
   await sendPayload(full)
  })
  await loadInitial()
- timer=setInterval(()=>{if(!box.isConnected)return clearInterval(timer);if(!document.hidden&&!pollBusy&&!sendBusy)pollNew().catch(()=>{reconnecting=true;$('#delivery').textContent='Reconnecting…'})},4000)
- cleanup.push(()=>clearInterval(timer))
+ timer=setInterval(()=>{if(!box.isConnected)return clearInterval(timer);if(!document.hidden&&!document.body.classList.contains('privacyBlur')&&!pollBusy&&!sendBusy)pollNew().catch(()=>{reconnecting=true;$('#delivery').textContent='Reconnecting…'})},4000)
+ cleanup.push(()=>{clearTimeout(debounce);clearInterval(timer)})
 }

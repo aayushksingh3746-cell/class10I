@@ -80,10 +80,11 @@ async function api(op,data={}){
    if(attempt+1<maxTries){await new Promise(res=>setTimeout(res,600));continue}
    throw lastErr
   }
+  if(r.status>=500&&attempt+1<maxTries){clearTimeout(tid);await new Promise(res=>setTimeout(res,600));continue}
+  const body=await r.json().catch(()=>({error:ctrl.signal.aborted?'Download timed out. Check your connection before retrying.':'Could not read the server response. Reload the page.'}))
   clearTimeout(tid)
-  if(r.status>=500&&attempt+1<maxTries){await new Promise(res=>setTimeout(res,600));continue}
-  const body=await r.json().catch(()=>({error:'Open the Cloudflare Worker address for sign-in.'}))
   if(r.status===401){
+   closeBox();root.replaceChildren();all('audio').forEach(a=>a.pause())
    cleanDrafts()
    const msg=body.error||'Please sign in again.'
    notify(msg)
@@ -92,7 +93,7 @@ async function api(op,data={}){
    throw Error(msg)
   }
   if(!r.ok||body.error){
-   const err=Error(body.error||'Please try again.')
+   const err=Error((body.error||'Please try again.')+(r.status>=500?' · Ref '+(r.headers.get('X-Request-ID')||'').slice(0,8):''))
    if(body.retryAfter)err.retryAfter=body.retryAfter
    throw err
   }
@@ -114,10 +115,23 @@ function form(selector,fn){
 function togglePrivacy(force){
  const on=force!==undefined?!!force:!document.body.classList.contains('privacyBlur')
  document.body.classList.toggle('privacyBlur',on)
+ let mask=$('#screenCover')
+ if(!mask){
+  mask=document.createElement('dialog');mask.id='screenCover'
+  mask.innerHTML='<h2>Screen hidden</h2><p>Sign out before leaving a shared device.</p>'+action('showAgain','Show yearbook')
+  document.body.append(mask)
+  $('#showAgain').onclick=()=>togglePrivacy(false)
+  mask.oncancel=e=>{e.preventDefault();togglePrivacy(false)}
+ }
+ if(on){
+  all('audio').forEach(a=>a.pause())
+  document.dispatchEvent(new Event('screenCovered'))
+  if(!mask.open)mask.showModal()
+ }else if(mask.open)mask.close()
  const btn=$('#privacyToggle')
- if(btn){btn.setAttribute('aria-pressed',String(on));btn.title=on?'Privacy shield on (Alt+L)':'Blur private screen (Alt+L)'}
+ if(btn){btn.setAttribute('aria-pressed',String(on));btn.title=on?'Privacy shield on (Alt+L)':'Cover screen (Alt+L)'}
  try{sessionStorage.setItem('bellPrivacyBlur',on?'1':'')}catch{}
- if(force===undefined)notify(on?'Privacy blur enabled (Alt+L to toggle)':'Privacy blur off')
+ if(force===undefined)notify(on?'Screen covered (Alt+L to toggle)':'Screen visible')
 }
 async function logout(){await api('logout');try{sessionStorage.removeItem('bellPrivacyBlur')}catch{};if(demo)location.hash='#/';else location.replace('/')}
 const admin=()=>user?.id==='admin'
@@ -129,7 +143,7 @@ function header(){
 function mobileDock(){
  const meRoute=admin()?'admin':user?'desk':'login'
  const meLabel=admin()?'Admin':user?'My desk':'Sign in'
- const items=[['','Home','house'],['batch','Class','user'],['teachers','Teachers','book'],['memories','Memories','photo'],[meRoute,meLabel,user?'grid':'login']]
+ const items=[['','Home','house'],['batch','Class','user'],user&&!admin()?['diary','Diary','book']:['teachers','Teachers','book'],user&&!admin()?['inbox','Inbox','mail']:['memories','Memories','photo'],[meRoute,meLabel,user?'grid':'login']]
  return '<nav class="mobileDock" aria-label="Quick navigation">'+items.map(([p,l,ic])=>link(p,icon(ic)+'<span>'+l+'</span>',route===p?'active':'')).join('')+'</nav>'
 }
 function shell(content,home=false){
@@ -145,7 +159,7 @@ function shell(content,home=false){
  if($('#exit'))$('#exit').onclick=logout
  if($('#privacyToggle')){
   const btn=$('#privacyToggle')
-  btn.setAttribute('aria-label','Toggle privacy blur')
+  btn.setAttribute('aria-label','Toggle screen cover')
   btn.onclick=()=>togglePrivacy()
   try{if(sessionStorage.getItem('bellPrivacyBlur')==='1')togglePrivacy(true);else btn.setAttribute('aria-pressed','false')}catch{}
  }
@@ -176,7 +190,7 @@ async function home(state={}){
  const hero=$('.hero'), img=$('#campus')
  const slides=state.slides||defaultSlides
  homeRevision=state.pref?.revision||''
- if((state.version||0)<8.3)notify('Showing original photos. Check the V8.3 Worker deployment.')
+ if((state.version||0)<9)notify('Showing original photos. Check the V9 Worker deployment.')
  const strip=$('#contactSheet')
  strip.innerHTML=slides.map((photo,j)=>'<button type="button" aria-label="'+esc(photo.caption)+'"><img loading="lazy" decoding="async" src="'+esc(['0.jpg','ride1.jpg','ride2.jpg'].includes(photo.src)?'thumb'+photo.src.replace('.jpg','.webp'):photo.src)+'" alt=""></button>').join('')
  strip.hidden=$('.slide').hidden=slides.length===1
@@ -221,14 +235,14 @@ async function start(){
  if(ticket)route='login'
  try{
  const editor=route==='admin'&&params.get('tab')==='home'
- const state=await api('start',{value:!route?'home':editor?'editor':route==='admin'?'admin':['login','diary','voices'].includes(route)?null:'member'})
+ const state=await api('start',{page:route,value:!route?'home':editor?'editor':route==='admin'?'admin':['login','diary','voices'].includes(route)?null:'member'})
  ;({user,cover}=state)
  if(!route)return await home(state)
  if(route==='diary')return await diary()
  if(route==='voices')return await readVoices()
  if(route==='login'||!user)return login()
  if(route==='recess'&&!isStudent())return shell(head('Class 10 I','Page unavailable')+link('desk','My Desk','pill'))
- if(route==='admin'&&(state.version||0)<8.3)throw Error('Update worker.js and public/ together before editing. This site needs Last Bell V8.3.')
+ if(route==='admin'&&(state.version||0)<9)throw Error('Update worker.js and public/ together before editing. This site needs Last Bell V9.')
  if(route==='admin'&&!admin())return shell(head('Restricted','Committee access only','Sign out before switching accounts.')+link('desk','Return to my desk','pill'))
  if(editor&&state.slides&&admin()){copy={notice:state.notice};return await studio(state)}
  book=state.book||await api('book');book.resetAt=state.resetAt;copy=book.copy;students=book.members.filter(p=>p.id.startsWith('stu_'));teachers=book.members.filter(p=>p.id.startsWith('t_'))
@@ -270,7 +284,7 @@ else {
  })
  window.addEventListener('focus',()=>{
   const now=Date.now()
-  if(user&&route&&!ticket&&route!=='login'&&now-lastFocusCheck>60000){
+  if(user&&route&&!ticket&&route!=='login'&&now-lastFocusCheck>15000){
    lastFocusCheck=now
    api('session').catch(fail)
   }

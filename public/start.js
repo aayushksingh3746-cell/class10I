@@ -141,10 +141,12 @@ async function readVoices(){
  renderArchive()
 }
 async function diary(tools){
+ const mine=!!user&&params.get('mine')==='1'&&!tools
  const PAGE=20
- const page1=await api('diary',{value:{paged:true,limit:PAGE,offset:0}})
+ const page1=await api('diary',{value:{mine,paged:true,limit:PAGE,offset:0}})
  const allRows=Array.isArray(page1)?page1:(page1.items||[])
  let hasMore=Array.isArray(page1)?false:!!page1.hasMore
+ let cursor=page1.cursor
  let nextOffset=Array.isArray(page1)?allRows.length:(page1.nextOffset||allRows.length)
  let totalCount=Array.isArray(page1)?allRows.length:(page1.total||allRows.length)
  if(!tools)shell('<div class="voices">'+tag('Army Public School · L.B.S. Marg, Lucknow')+'<h1>School <i>diary</i></h1><p>Second floor. Turn at the stairs. Keep walking till you hear someone asking for games.</p><div id="journal"></div><section class="lexicon"><h2>The 10 I dictionary</h2>'+[['Agli baar','A unit of time used by Himanshu Sir. Somewhere between the next period and the next academic year.'],['Daal chawal','The meal Ritesh Sir suspects comes immediately before an unplanned study break.'],['Mind map','The destination of every decent SST chapter. Paani ki bottle neeche, please.'],['PYQ','A message from Naveen Sir that usually arrives with more messages from Naveen Sir.']].map(([w,d])=>'<div><h3>'+w+'</h3><p>'+d+'</p></div>').join('')+'</section></div>')
@@ -152,12 +154,32 @@ async function diary(tools){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
  const composer='<details class="card" id="newMemory"><summary>Share a story, photo or voice note</summary><form class="form socialComposer" id="entryForm"><label>Your memory<textarea rows="3" maxlength="900" name="body" placeholder="Bhai, yaad hai…"></textarea></label><small id="diaryDraftHint"></small><div class="socialActions"><label class="attachLabel"><span>＋ Photo or audio</span><input type="file" name="clip" accept="image/jpeg,image/png,image/webp,audio/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.m4a,.mp3"></label><div id="recording"></div></div><div id="attachmentPreview" hidden></div><small id="clipHint">One photo or audio clip per memory. Audio up to 300 KB. Photo location/EXIF metadata is stripped automatically.</small><div class="socialPair"><label>Memory date<input type="date" required name="day" value="'+today+'"></label><label>Share with<select name="audience"><option value="class">Our class</option><option value="public">Public after review</option></select></label></div><label>Title (optional)<input type="text" name="title" maxlength="90" placeholder="We’ll use the first line"></label><small class="scopeNote"></small><label class="socialConsent"><input required type="checkbox" name="permission"><span>I have permission from everyone included to share with this audience.</span></label>'+submit('Post to class')+'</form></details>'
  el.innerHTML=(user?composer:link('login?next=diary','Sign in to contribute','link'))+'<div class="entries" id="diaryEntries"></div><div class="diaryPager" id="diaryPager"></div>'
+ if(user&&!tools)el.insertAdjacentHTML('afterbegin','<div class="row issue9">'+link('diary','All entries',mine?'link':'pill')+link('diary?mine=1','My contributions',mine?'pill':'link')+'</div>')
  let dispose=()=>{}
  function renderEntries(){
   const items=allRows.filter(r=>tools||r.live||r.mine)
   const listEl=$('#diaryEntries')
-  listEl.innerHTML=items.map((r,i)=>'<article class="storyEntry">'+tag(r.day+' · '+(r.audience==='class'?'Our class':'Public')+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3>'+(r.body===r.title?'':'<p class="written">'+esc(r.body)+'</p>')+(r.byline&&r.audience==='class'?'<b>— '+esc(r.byline)+'</b>':'')+'<div class="row">'+(r.kind==='text'?'':action('media'+i,r.kind==='audio'?'▷ Listen to voice note':'View photo','pill plain'))+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('edit'+i,'Edit','link'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>When did we play UNO with Shonali Ma’am? Leave the first entry.</p>')
+  listEl.innerHTML=items.map((r,i)=>'<article class="storyEntry">'+tag(r.day+' · '+(r.audience==='class'?'Our class':'Public')+(r.live?'':' · In review'))+'<h3>'+esc(r.title)+'</h3>'+(r.body===r.title?'':'<p class="written">'+esc(r.body)+'</p>')+(r.byline&&r.audience==='class'?'<b>— '+esc(r.byline)+'</b>':'')+'<div class="row">'+(r.kind==='text'?'':action('media'+i,r.kind==='audio'?'▷ Listen to voice note':'View photo','pill plain'))+(user&&!tools&&!r.mine?action('flag'+i,'Report or hide','link'):'')+(tools?action('publish'+i,r.live?'Unpublish':'Approve for '+r.audience,'pill'):'')+(tools||r.mine?action('edit'+i,'Edit','link'):'')+(tools||r.mine?action('delete'+i,'Remove','link'):'')+'</div></article>').join('')+(items.length?'':'<p>When did we play UNO with Shonali Ma’am? Leave the first entry.</p>')
   items.forEach((r,i)=>{
+   const flag=$('#flag'+i)
+   if(flag){
+    const panel=flag.closest('article')
+    const key='hide9/'+user.id+'/'+r.ref
+    const hide=()=>{
+     panel.innerHTML='<p>Hidden in this tab</p>'+action('undoHide'+i,'Show again','link')
+     try{sessionStorage.setItem(key,'1')}catch{}
+     $('#undoHide'+i).onclick=()=>{try{sessionStorage.removeItem(key)}catch{};renderEntries()}
+    }
+    try{if(sessionStorage.getItem(key)){hide();return}}catch{}
+    flag.onclick=()=>{
+     popup('<h3>Report or hide</h3><p>Hide this entry for this tab, or send its title and your name to the farewell committee. No private chats are included.</p>'+action('hideEntry','Hide in this tab','pill plain')+action('reportEntry','Report to committee'))
+     $('#hideEntry').onclick=()=>{hide();closeBox()}
+     $('#reportEntry').onclick=async e=>{
+      e.target.disabled=true
+      try{await api('message',{value:'Diary report · '+r.title+' · '+r.ref});hide();closeBox();notify('Sent to the committee.')}finally{e.target.disabled=false}
+     }
+    }
+   }
    const m=$('#media'+i)
    if(m)m.onclick=async()=>{
     m.disabled=true
@@ -191,10 +213,11 @@ async function diary(tools){
    if($('#loadMoreDiary'))$('#loadMoreDiary').onclick=async e=>{
     const b=e.target;b.disabled=true;b.textContent='Loading…'
     try{
-     const more=await api('diary',{value:{paged:true,limit:PAGE,offset:nextOffset}})
+     const more=await api('diary',{value:{mine,cursor,paged:true,limit:PAGE,offset:nextOffset}})
      const seen=new Set(allRows.map(x=>x.ref))
      for(const row of (more.items||[]))if(!seen.has(row.ref))allRows.push(row)
      hasMore=!!more.hasMore
+     cursor=more.cursor
      nextOffset=more.nextOffset||allRows.length
      if(more.total)totalCount=more.total
      renderEntries()
@@ -273,7 +296,7 @@ async function diary(tools){
    btn.disabled=post.disabled=clip.disabled=preparing=true
    try{
     mic=await navigator.mediaDevices.getUserMedia({audio:true})
-    if(!btn.isConnected||document.hidden||stopped||!host.open){stop();return reset()}
+    if(!btn.isConnected||document.hidden||document.body.classList.contains('privacyBlur')||stopped||!host.open){stop();return reset()}
     rec=new MediaRecorder(mic,{audioBitsPerSecond:48000})
     const parts=[]
     rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
@@ -297,8 +320,9 @@ async function diary(tools){
   host.ontoggle=()=>{if(!host.open)stop()}
  }
  const pause=()=>{if(document.hidden)stop()}
+ document.addEventListener('screenCovered',stop)
  dispose=()=>{
-  stopped=true;stop();clearClip()
+  stopped=true;stop();clearClip();document.removeEventListener('screenCovered',stop)
   document.removeEventListener('visibilitychange',pause)
   window.removeEventListener('pagehide',stop)
   window.removeEventListener('beforeunload',beforeUnload)

@@ -4,11 +4,11 @@ function download(blob,name){
 async function jpeg(file,max=1440){
  const img=await createImageBitmap(file),c=document.createElement('canvas')
  try{
-  for(const size of [max,950,680]){
+  for(const size of [...new Set([max,Math.min(max,1100),Math.min(max,820),Math.min(max,600),420])]){
    const f=Math.min(1,size/Math.max(img.width,img.height));c.width=img.width*f;c.height=img.height*f
    c.getContext('2d').drawImage(img,0,0,c.width,c.height)
    const src=c.toDataURL('image/jpeg',.84)
-   if(src.length<440000)return src
+   if(src.length<(max<=900?115000:235000)||size===420&&src.length<440000)return src
   }
   throw Error('Try a smaller image.')
  }finally{img.close()}
